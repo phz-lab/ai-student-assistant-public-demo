@@ -1609,6 +1609,9 @@
         const aRank = gradeRank(a.grade);
         const bRank = gradeRank(b.grade);
         if (aRank >= 0 && bRank >= 0 && aRank !== bRank) return bRank < aRank ? b : a;
+        if (/^[1-9]$/.test(a.grade) && /^[1-9]$/.test(b.grade) && a.grade !== b.grade) {
+          return Number(b.grade) < Number(a.grade) ? b : a;
+        }
         if (hasScore(a.score) && hasScore(b.score) && Number(b.score) < Number(a.score)) return b;
         return a;
       }, null);
