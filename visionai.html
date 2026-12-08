@@ -907,6 +907,10 @@
     .grade-cell { display: inline-flex; align-items: center; gap: 4px; }
     .grade-cell .score-badge { max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
     .grade-cell .link-btn { flex: none; }
+    .grade-cell .competition-result { max-width: 104px; }
+    .detail-tbl .grade-cell .competition-result { max-width: none; }
+    .academic-result { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+    .academic-result small { font-size: 10px; color: var(--text-2); }
     .daily-field { width: 240px; min-width: 240px; }
     .daily-field-row {
       display: grid;
@@ -1137,8 +1141,8 @@
               ERP报课态
               <select id="f-enroll">
                 <option value="">全部</option>
-                <option value="enrolled">仅含ERP在读</option>
-                <option value="has-unpaid">含未报课选课</option>
+                <option value="enrolled">含报课科目</option>
+                <option value="has-unpaid">含没报课科目</option>
               </select>
             </label>
           </div>
@@ -1152,11 +1156,11 @@
 
           <div class="legend-strip">
             <div class="legend-items">
-              <span>在读 = ERP已报课（缺模考标「待测」）</span>
-              <span>未报课 = 校内选课（不误报待测）</span>
+              <span>报课 = 微学云课程命中（缺模考标「待测」）</span>
+              <span>没报课 = 校内选课（不误报待测）</span>
               <span>蓝底 = 唯寻老师评估</span>
-              <span>绿底 = 实考成绩</span>
-              <span>红底 = 模考/评估低于目标成绩 ≥2 档</span>
+              <span>学科实考 T+1，正式台账次日展示</span>
+              <span>红底 = 模考/评估低于期望成绩 ≥2 档</span>
             </div>
             <span>表格左侧固定「学生姓名」、右侧固定「操作」，可左右滑动核对全部原有字段</span>
           </div>
@@ -1194,7 +1198,7 @@
       <div class="cfg-group-title">竞赛背提矩阵列内显示的成绩口径（5 项）</div>
       <div class="cfg-grid" id="cfg-compcols"></div>
 
-      <div class="cfg-group-title" id="cfg-main-title">规划师列表展示字段（与原 Demo 完整对齐）</div>
+      <div class="cfg-group-title" id="cfg-main-title">规划师列表展示字段</div>
       <div class="cfg-grid" id="cfg-maincols"></div>
 
       <div class="cfg-group-title">待接入数据源（暂不可选）</div>
@@ -1230,6 +1234,8 @@
         id: 'stu01',
         name: '演示学生01',
         code: 'DEMO-C0001',
+        referredLeads: 3,
+        signedLeads: 1,
         vip: '黑金会员',
         systemSummary: 'IGCSE、A-Level',
         school: '示例国际学校A',
@@ -1264,7 +1270,8 @@
           { exam: '雅思', skill: '写作', enrolled: true, start: '5.0', mock: '6.0', exp: '7.0', real: '-' },
           { exam: '雅思', skill: '口语', enrolled: true, start: '5.5', mock: '待测', exp: '7.0', real: '-' },
           { exam: '雅思', skill: '听力', enrolled: false, start: '-', mock: '-', exp: '7.5', real: '7.0' },
-          { exam: '雅思', skill: '阅读', enrolled: false, start: '-', mock: '-', exp: '7.5', real: '7.0' }
+          { exam: '雅思', skill: '阅读', enrolled: false, start: '-', mock: '-', exp: '7.5', real: '7.0' },
+          { exam: '雅思', skill: '总分', enrolled: null, start: '5.5', mock: '-', exp: '7.0', real: '-' }
         ],
         competitions: [
           { month: '2026-01', name: 'AMC8', enrolled: true, start: '15分', mock: '20分', exp: '前5%', eval: '荣誉奖', award: '荣誉奖', score: '21分', uncollected: false },
@@ -1275,6 +1282,8 @@
         id: 'stu02',
         name: '演示学生02',
         code: 'DEMO-C0002',
+        referredLeads: 1,
+        signedLeads: 0,
         vip: 'VIP会员',
         systemSummary: 'A-Level',
         school: '示例国际学校B',
@@ -1300,18 +1309,25 @@
         monthlyFollow: '待约课（数学预警）',
         subjects: [
           { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '数学', enrolled: true, start: 'C', mock: 'C', exp: 'A', eval: 'D', real: '-', daily: '校内 B' },
-          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '高数', enrolled: true, start: 'B', mock: 'B', exp: 'A*', eval: 'A', real: 'B', daily: '校内 A' },
-          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 A' }
+          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '高数', enrolled: true, start: 'B', mock: 'B', exp: 'A*', eval: 'A', real: 'B', realType: 'AS 合分', daily: '校内 A' },
+          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-',
+            papers: [
+              { subject: '经济', paper: 'Paper 1', grade: 'D', score: '45', date: '2026-06' },
+              { subject: '经济', paper: 'Paper 1', grade: 'B', score: '72', date: '2026-10' },
+              { subject: '经济', paper: 'Paper 2', grade: 'C', score: '63', date: '2026-10' }
+            ], daily: '校内 A' }
         ],
         languages: [
           { exam: '托福', skill: '口语', enrolled: true, start: '21', mock: '22', exp: '25', real: '-' },
           { exam: '托福', skill: '写作', enrolled: true, start: '22', mock: '23', exp: '25', real: '-' },
           { exam: '托福', skill: '阅读', enrolled: false, start: '-', mock: '-', exp: '28', real: '27' },
-          { exam: '托福', skill: '听力', enrolled: false, start: '-', mock: '-', exp: '27', real: '26' }
+          { exam: '托福', skill: '听力', enrolled: false, start: '-', mock: '-', exp: '27', real: '26' },
+          { exam: '托福', skill: '总分', enrolled: null, start: '82', mock: '-', exp: '105', real: '-' }
         ],
         competitions: [
           { month: '2026-03', name: '商科BPA客观组 全国站', enrolled: true, start: '区赛', mock: '前15%', exp: '全国金奖', eval: '全国银奖', award: '全国银奖', score: '', uncollected: true },
-          { month: '2025-11', name: 'AMC12', enrolled: true, start: '82分', mock: '102分', exp: '110分', eval: '晋级AIME', award: '晋级AIME', score: '108分', uncollected: false },
+          { month: '2025-11', name: 'AMC12', enrolled: true, start: '82分', mock: '102分', exp: '110分', eval: '晋级AIME', award: '荣誉奖', score: '102分',
+            otherResults: [{ month: '2025-11', award: '晋级AIME', score: '108分', uncollected: false }], uncollected: false },
           { month: '2026-04', name: 'NEC 初赛', enrolled: false, start: '-', mock: '-', exp: '全国站', eval: '-', award: '-', score: '', uncollected: false }
         ]
       },
@@ -1319,6 +1335,8 @@
         id: 'stu03',
         name: '演示学生03',
         code: 'DEMO-C0003',
+        referredLeads: 0,
+        signedLeads: 0,
         vip: '普通会员',
         systemSummary: 'IB',
         school: '示例国际学校C',
@@ -1359,6 +1377,8 @@
         id: 'stu04',
         name: '演示学生04',
         code: 'DEMO-C0004',
+        referredLeads: 5,
+        signedLeads: 2,
         vip: '黑金会员',
         systemSummary: 'A-Level',
         school: '示例国际学校A',
@@ -1399,27 +1419,46 @@
       }
     ];
 
+    const LANGUAGE_SKILLS = ['听力', '口语', '阅读', '写作', '总分'];
+    const FIXED_LANGUAGE_EXAMS = ['雅思', '托福'];
+
+    STUDENTS.forEach(student => {
+      FIXED_LANGUAGE_EXAMS.forEach(exam => {
+        const existing = student.languages.filter(row => row.exam === exam);
+        if (!existing.length) return;
+        LANGUAGE_SKILLS.forEach(skill => {
+          if (existing.some(row => row.skill === skill)) return;
+          student.languages.push({ exam, skill, enrolled: null, start: '-', mock: '-', exp: '-', real: '-' });
+        });
+      });
+    });
+
+    function fixedLanguageRows(rows) {
+      return FIXED_LANGUAGE_EXAMS.flatMap(exam =>
+        LANGUAGE_SKILLS.flatMap(skill => rows.filter(row => row.exam === exam && row.skill === skill)));
+    }
+
     const SUBCOL_META = [
-      { key: 'start', label: '当前成绩', source: '成绩信息-当前成绩' },
-      { key: 'mock', label: '模考成绩', source: '模考报告-当前等第' },
-      { key: 'exp', label: '目标成绩', source: '成绩信息-目标成绩' },
-      { key: 'eval', label: '评估', source: '模考报告-预估大考成绩' },
-      { key: 'real', label: '实考成绩', source: '考试相关-实考成绩' }
+      { key: 'start', label: '起始成绩', source: '适用的专项成绩优先，否则取首张排课单的当前成绩。首次取值后可手动更正' },
+      { key: 'mock', label: '模考成绩', source: '最新模考报告的当前等第（只读）' },
+      { key: 'exp', label: '期望成绩', source: '首张排课单的目标成绩。有规划由规划师维护，无规划由学管维护' },
+      { key: 'eval', label: '评估', source: '最新模考报告的预估大考成绩（只读）' },
+      { key: 'real', label: '实考成绩 · T+1', source: '正式台账次日展示。优先总成绩或阶段合分，只有 Paper 时取最近考期最低一张' }
     ];
 
     const LANGCOL_META = [
-      { key: 'start', label: '当前成绩', source: '成绩信息-当前成绩' },
-      { key: 'mock', label: '模考成绩', source: '模考报告-当前等第' },
-      { key: 'exp', label: '目标成绩', source: '成绩信息-目标成绩' },
+      { key: 'start', label: '起始成绩', source: '首张排课单的当前成绩，后续可手动更正' },
+      { key: 'mock', label: '模考成绩', source: '最新模考报告的当前等第（只读）' },
+      { key: 'exp', label: '期望成绩', source: '首张排课单的目标成绩。有规划由规划师维护，无规划由学管维护' },
       { key: 'real', label: '实考成绩', source: '语培-实考成绩' }
     ];
 
     const COMPCOL_META = [
-      { key: 'start', label: '当前成绩', source: '前测/入班评估' },
+      { key: 'start', label: '起始成绩', source: '前测/入班评估' },
       { key: 'mock', label: '模考成绩', source: '竞赛阶段模考' },
-      { key: 'exp', label: '目标成绩', source: '目标奖项/分数' },
+      { key: 'exp', label: '期望成绩', source: '目标奖项/分数' },
       { key: 'eval', label: '评估', source: '老师预估结果' },
-      { key: 'real', label: '实考成绩（奖/分）', source: '项目奖项 + 项目成绩' }
+      { key: 'real', label: '实考成绩（奖/分）', source: '展示最好一次的奖项和分数' }
     ];
 
     // Planner columns matching the original Demo's 15 columns (with 选课 + 学科成绩 merged into subjectMatrix)
@@ -1436,7 +1475,9 @@
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'progress', label: '申请进展', defaultOn: true },
-      { key: 'order', label: '规划订单', defaultOn: true }
+      { key: 'order', label: '规划订单', defaultOn: true },
+      { key: 'referredLeads', label: '已推荐线索数', defaultOn: false, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
+      { key: 'signedLeads', label: '已签约线索数', defaultOn: false, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
     ];
 
     // Manager columns matching the original Demo's 26 columns (with 选课 + 学科成绩 merged into subjectMatrix)
@@ -1461,10 +1502,11 @@
       { key: 'lastEndDate', label: '最后结课日期', defaultOn: true },
       { key: 'target', label: '地区 / 目标', defaultOn: true },
       { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
-      { key: 'dailyGrades', label: '日常成绩', defaultOn: true },
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
-      { key: 'monthlyFollow', label: '当月跟进', defaultOn: true }
+      { key: 'monthlyFollow', label: '当月跟进', defaultOn: true },
+      { key: 'referredLeads', label: '已推荐线索数', defaultOn: true, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
+      { key: 'signedLeads', label: '已签约线索数', defaultOn: true, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
     ];
 
     function buildDefaultMap(cols) {
@@ -1515,7 +1557,7 @@
     }
 
     function getGridTemplate(subCols) {
-      return `minmax(205px, 1fr) ${subCols.map(c => c.key === 'real' ? '100px' : '62px').join(' ')}`;
+      return `minmax(205px, 1fr) ${subCols.map(c => c.key === 'real' ? '135px' : '62px').join(' ')}`;
     }
 
     function getActiveLangCols() {
@@ -1537,17 +1579,63 @@
       return `minmax(168px, 1fr) ${compCols.map(c => widths[c.key]).join(' ')}`;
     }
 
-    function renderCompCellBadge(key, cp) {
+    function bestCompetitionResult(course) {
+      const attempts = [course, ...(course.otherResults || [])];
+      const points = value => /^\d+(?:\.\d+)?(?:分)?$/.test(value) ? parseFloat(value) : null;
+      const index = attempts.reduce((best, attempt, i) => {
+        const current = attempts[best];
+        if (Number.isFinite(attempt.awardRank) && Number.isFinite(current.awardRank)) {
+          if (attempt.awardRank !== current.awardRank) return attempt.awardRank > current.awardRank ? i : best;
+        }
+        const a = points(attempt.score);
+        const b = points(current.score);
+        if (a !== null && b !== null && a !== b) return a > b ? i : best;
+        if (hasScore(attempt.award) !== hasScore(current.award)) return hasScore(attempt.award) ? i : best;
+        return a !== null && b === null ? i : best;
+      }, 0);
+      return { result: attempts[index], index };
+    }
+
+    function academicResult(course) {
+      if (hasScore(course.real)) return { score: course.real, type: course.realType || (course.system === 'A-Level' ? '科目成绩' : '总成绩') };
+      const papers = (course.papers || []).filter(paper => hasScore(paper.grade) || hasScore(paper.score));
+      const latest = papers.reduce((period, paper) => {
+        const date = (paper.date || '').slice(0, 7);
+        return date > period ? date : period;
+      }, '');
+      const gradeRank = grade => ['U', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'A*'].indexOf(grade);
+      const lowest = papers.filter(paper => (paper.date || '').slice(0, 7) === latest).reduce((a, b) => {
+        if (!a) return b;
+        const aRank = gradeRank(a.grade);
+        const bRank = gradeRank(b.grade);
+        if (aRank >= 0 && bRank >= 0 && aRank !== bRank) return bRank < aRank ? b : a;
+        if (hasScore(a.score) && hasScore(b.score) && Number(b.score) < Number(a.score)) return b;
+        return a;
+      }, null);
+      return lowest ? { score: lowest.grade || lowest.score, type: lowest.paper, period: latest } : null;
+    }
+
+    function hasRealGrade(group, course) {
+      if (group === 'subjects') return Boolean(academicResult(course));
+      if (group === 'competitions') {
+        const { result } = bestCompetitionResult(course);
+        return hasScore(result.award) || hasScore(result.score);
+      }
+      return hasScore(course.real);
+    }
+
+    function renderCompCellBadge(key, course) {
       if (key === 'real') {
+        const { result: cp } = bestCompetitionResult(course);
         const hasAward = cp.award && cp.award !== '-';
-        if (hasAward && cp.score) return `<span class="score-badge real" style="font-size:11px;">${escapeHtml(cp.award)}·${escapeHtml(cp.score)}</span>`;
-        if (hasAward && cp.uncollected) return `<span class="score-badge real" style="font-size:11px;">${escapeHtml(cp.award)}·未采分</span>`;
-        if (hasAward) return `<span class="score-badge real" style="font-size:11px;">${escapeHtml(cp.award)}</span>`;
-        if (cp.score) return `<span class="score-badge real" style="font-size:11px;">${escapeHtml(cp.score)}</span>`;
+        if (hasAward || hasScore(cp.score)) {
+          const text = [hasAward ? cp.award : '', cp.score || (cp.uncollected ? '未采分' : '')].filter(Boolean).join(' · ');
+          return `<span class="score-badge real competition-result" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
+        }
         if (cp.uncollected) return `<span class="score-badge dash" style="border:1px dashed #d9dde5;font-size:11px;padding:1px 4px;">未采到分</span>`;
         return `<span class="score-badge todo">待采分</span>`;
       }
-      const val = cp[key];
+      const val = course[key];
       if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
       if (val === '待测') return `<span class="score-badge todo">待测</span>`;
       if (key === 'eval') return `<span class="score-badge eval" style="font-size:11px;">${escapeHtml(val)}</span>`;
@@ -1568,17 +1656,20 @@
       if (val === '待测') return `<span class="score-badge todo">待测</span>`;
       if (key === 'real') return `<span class="score-badge real">${escapeHtml(val)}</span>`;
       if (key === 'mock' && l.enrolled && isLangBelow(l.exam, l.skill, val, l.exp)) {
-        return `<span class="score-badge warn" title="低于目标成绩 ${escapeHtml(l.exp)}">${escapeHtml(val)}</span>`;
+        return `<span class="score-badge warn" title="低于期望成绩 ${escapeHtml(l.exp)}">${escapeHtml(val)}</span>`;
       }
       return `<span class="score-badge" title="${escapeHtml(val)}">${escapeHtml(val)}</span>`;
     }
 
     function renderBadge(key, val, c) {
+      if (key === 'real') {
+        const result = academicResult(c);
+        if (result) return `<span class="academic-result" title="${escapeHtml([result.score, result.type, result.period].filter(Boolean).join(' · '))}"><span class="score-badge real">${escapeHtml(result.score)}</span><small>${escapeHtml(result.type)}</small></span>`;
+      }
       if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
       if (val === '待测') return `<span class="score-badge todo">待测</span>`;
-      if (key === 'real') return `<span class="score-badge real">${escapeHtml(val)}</span>`;
       if ((key === 'mock' || key === 'eval') && c.enrolled && isLower(val, c.exp)) {
-        return `<span class="score-badge warn" title="低于目标成绩 ${escapeHtml(c.exp)}">${escapeHtml(val)}</span>`;
+        return `<span class="score-badge warn" title="低于期望成绩 ${escapeHtml(c.exp)}">${escapeHtml(val)}</span>`;
       }
       if (key === 'eval') return `<span class="score-badge eval">${escapeHtml(val)}</span>`;
       return `<span class="score-badge" title="${escapeHtml(val)}">${escapeHtml(val)}</span>`;
@@ -1632,30 +1723,36 @@
         case 'churnTag': return `<td><span class="bi-tag ${stu.churnRisk ? 'risk' : ''}">${stu.churnTag}</span></td>`;
         case 'lastEndDate': return `<td class="nowrap">${stu.lastEndDate}</td>`;
         case 'monthlyFollow': return `<td class="nowrap">${stu.monthlyFollow}</td>`;
+        case 'referredLeads':
+        case 'signedLeads': return `<td class="num-val">${stu[colKey]}</td>`;
         case 'target': return `<td><div class="target-text">${stu.target}</div></td>`;
         case 'progress': return `<td class="nowrap">${stu.progress} 项</td>`;
         case 'order': return `<td class="nowrap">${stu.order}</td>`;
         case 'lang': {
           const langCols = getActiveLangCols();
           const langTpl = getLangGridTemplate(langCols);
-          const enrolledL = stu.languages.filter(l => l.enrolled);
-          const unpaidL = stu.languages.filter(l => !l.enrolled);
+          const fixedRows = fixedLanguageRows(stu.languages);
+          const otherRows = stu.languages.filter(l => !FIXED_LANGUAGE_EXAMS.includes(l.exam));
+          const enrolledL = otherRows.filter(l => l.enrolled);
+          const unpaidL = otherRows.filter(l => !l.enrolled);
           const expandUnpaidL = state.mode === 'all' || !!state.expandedUnpaidLang[stu.id] || enrolledL.length === 0;
 
           let rowsL = [];
           let unpaidBarL = '';
           if (state.mode === 'risk') {
-            rowsL = enrolledL.filter(l => l.mock === '待测' || isLangBelow(l.exam, l.skill, l.mock, l.exp));
+            const atRisk = l => l.enrolled && (l.mock === '待测' || isLangBelow(l.exam, l.skill, l.mock, l.exp));
+            const atRiskExams = new Set(fixedRows.filter(atRisk).map(l => l.exam));
+            rowsL = [...fixedRows.filter(l => atRiskExams.has(l.exam)), ...enrolledL.filter(atRisk)];
           } else {
-            rowsL = [...enrolledL];
+            rowsL = [...fixedRows, ...enrolledL];
             if (unpaidL.length > 0) {
               if (expandUnpaidL) {
-                rowsL = [...enrolledL, ...unpaidL];
+                rowsL = [...fixedRows, ...enrolledL, ...unpaidL];
               } else {
                 const namesL = unpaidL.map(u => u.real !== '-' ? `${u.exam}·${u.skill}（实考 ${escapeHtml(u.real)}）` : `${u.exam}·${u.skill}`).join('、');
                 unpaidBarL = `
                   <div class="unpaid-summary">
-                    <span>未报课单项（${unpaidL.length}）：${namesL}</span>
+                    <span>没报课单项（${unpaidL.length}）：${namesL}</span>
                     <button type="button" class="link-btn" data-toggle-unpaid-lang="${stu.id}">展开行</button>
                   </div>
                 `;
@@ -1666,16 +1763,16 @@
           const rowsHtmlL = rowsL.length ? rowsL.map(l => `
             <div class="course-grid ${l.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${langTpl};">
               <div class="course-name-box">
-                <span class="tag-state ${l.enrolled ? '' : 'unpaid'}">${l.enrolled ? '在读' : '未报课'}</span>
+                ${l.skill === '总分' ? '' : `<span class="tag-state ${l.enrolled ? '' : 'unpaid'}">${l.enrolled ? '报课' : '没报课'}</span>`}
                 <span class="course-label" title="${l.exam} · ${l.skill}">${l.exam} · ${l.skill}</span>
               </div>
               ${langCols.map(lc => `<div class="score-cell">${scoreCell(stu, 'languages', l, lc.key)}</div>`).join('')}
             </div>
-          `).join('') : '<div class="unpaid-summary"><span>当前无预警语培在读</span></div>';
+          `).join('') : '<div class="unpaid-summary"><span>当前无已报课的语培预警</span></div>';
 
           const unpaidPillL = unpaidL.length > 0 && enrolledL.length > 0 && state.mode !== 'risk' ? `
             <button type="button" class="stat-pill clickable ${expandUnpaidL ? 'active' : ''}" data-toggle-unpaid-lang="${stu.id}">
-              未报课 ${unpaidL.length} 项
+              没报课 ${unpaidL.length} 项
             </button>
           ` : '';
 
@@ -1687,7 +1784,7 @@
               </div>
               <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
               <div class="cell-foot">
-                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起未报课</button>` : ''}
+                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起没报课</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -1715,7 +1812,7 @@
                 const namesC = unpaidC.map(u => u.award && u.award !== '-' ? `${u.name}（${u.award}）` : u.name).join('、');
                 moreBarC = `
                   <div class="unpaid-summary">
-                    <span>未报课项目（${unpaidC.length}）：${namesC}</span>
+                    <span>没报课项目（${unpaidC.length}）：${namesC}</span>
                     <button type="button" class="link-btn" data-toggle-comp="${stu.id}">展开行</button>
                   </div>
                 `;
@@ -1726,17 +1823,17 @@
           const rowsHtmlC = visibleC.length ? visibleC.map(cp => `
             <div class="course-grid ${cp.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${compTpl};">
               <div class="course-name-box">
-                <span class="tag-state ${cp.enrolled ? '' : 'unpaid'}">${cp.enrolled ? '在读' : '未报课'}</span>
+                <span class="tag-state ${cp.enrolled ? '' : 'unpaid'}">${cp.enrolled ? '报课' : '没报课'}</span>
                 <span class="comp-month">${cp.month}</span>
                 <span class="course-label" title="${cp.month} · ${cp.name}">${cp.name}</span>
               </div>
               ${compCols.map(cc => `<div class="score-cell">${scoreCell(stu, 'competitions', cp, cc.key)}</div>`).join('')}
             </div>
-          `).join('') : '<div class="unpaid-summary"><span>当前无预警竞赛在读</span></div>';
+          `).join('') : '<div class="unpaid-summary"><span>当前无已报课的竞赛预警</span></div>';
 
           const unpaidPillC = unpaidC.length > 0 && enrolledC.length > 0 && state.mode !== 'risk' ? `
             <button type="button" class="stat-pill clickable ${isExpC ? 'active' : ''}" data-toggle-comp="${stu.id}">
-              未报课 ${unpaidC.length}
+              没报课 ${unpaidC.length}
             </button>
           ` : '';
 
@@ -1748,7 +1845,7 @@
               </div>
               <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
               <div class="cell-foot">
-                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起未报课</button>` : ''}
+                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起没报课</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -1780,12 +1877,13 @@
                 rowsToRender = [...enrolled, ...unpaid];
               } else {
                 const names = unpaid.map(u => {
-                  const realTxt = u.real !== '-' ? `（实考 ${escapeHtml(u.real)}）` : '';
+                  const result = academicResult(u);
+                  const realTxt = result ? `（实考 ${escapeHtml(result.score)} · ${escapeHtml(result.type)}）` : '';
                   return `${u.system}·${u.subject}${realTxt}`;
                 }).join('、');
                 unpaidBar = `
                   <div class="unpaid-summary">
-                    <span>未报课选课（${unpaid.length}）：${names}</span>
+                    <span>没报课选课（${unpaid.length}）：${names}</span>
                     <button type="button" class="link-btn" data-toggle-unpaid="${stu.id}">展开行</button>
                   </div>
                 `;
@@ -1796,7 +1894,7 @@
           const courseRowsHtml = rowsToRender.map(c => `
             <div class="course-grid ${c.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${gridTpl};">
               <div class="course-name-box">
-                <span class="tag-state ${c.enrolled ? '' : 'unpaid'}">${c.enrolled ? '在读' : '未报课'}</span>
+                <span class="tag-state ${c.enrolled ? '' : 'unpaid'}">${c.enrolled ? '报课' : '没报课'}</span>
                 <span class="course-label" title="${c.system} · ${c.board} · ${c.subject}">${c.system} · ${c.board} · ${c.subject}</span>
               </div>
               ${subCols.map(sc => `<div class="score-cell">${scoreCell(stu, 'subjects', c, sc.key)}</div>`).join('')}
@@ -1805,7 +1903,7 @@
 
           const unpaidPill = unpaid.length > 0 && state.mode !== 'risk' ? `
             <button type="button" class="stat-pill clickable ${expandUnpaid ? 'active' : ''}" data-toggle-unpaid="${stu.id}">
-              未报课 ${unpaid.length} 科
+              没报课 ${unpaid.length} 科
             </button>
           ` : '';
 
@@ -1817,7 +1915,7 @@
               </div>
               <div class="course-stack">${courseRowsHtml}${unpaidBar}</div>
               <div class="cell-foot">
-                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起未报课</button>` : ''}
+                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起没报课</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -1839,7 +1937,7 @@
 
       const headCells = activeCols.map(c => {
         if (c.key === 'subjectMatrix') {
-          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">学科选课与成绩</th>`;
+          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 135 : 62), 0)}px;">学科选课与成绩</th>`;
         }
         if (c.key === 'lang') {
           const langCols = getActiveLangCols();
@@ -1851,7 +1949,7 @@
           const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
           return `<th style="min-width:${minW}px;">竞赛背提与成绩</th>`;
         }
-        return `<th>${c.label}</th>`;
+        return `<th${c.source ? ` title="${c.source}"` : ''}>${c.label}</th>`;
       }).join('');
 
       document.getElementById('table-head').innerHTML = `
@@ -1952,18 +2050,18 @@
       document.getElementById('drawer-body').innerHTML = `
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>一、学科选课与成绩（ERP 在读 · ${enrolledRows.length} 科）</span>
+            <span>一、学科选课与成绩（报课 · ${enrolledRows.length} 科）</span>
             <span style="font-size:11px;font-weight:400;color:var(--text-3);">模考成绩来自模考报告，只读</span>
           </div>
           <table class="detail-tbl">
             <thead>
               <tr>
                 <th>体系 · 考试局 · 科目</th>
-                <th>当前成绩</th>
+                <th>起始成绩</th>
                 <th>模考成绩</th>
-                <th>目标成绩</th>
+                <th>期望成绩</th>
                 <th>评估</th>
-                <th>实考成绩</th>
+                <th title="正式台账次日展示">实考成绩 · T+1</th>
               </tr>
             </thead>
             <tbody>${renderSubRows(enrolledRows)}</tbody>
@@ -1973,17 +2071,17 @@
         ${unpaidRows.length ? `
           <div class="drawer-section">
             <div class="drawer-sec-title">
-              <span>二、校内选课（ERP 未报课 · ${unpaidRows.length} 科）</span>
+              <span>二、校内选课（没报课 · ${unpaidRows.length} 科）</span>
             </div>
             <table class="detail-tbl">
               <thead>
                 <tr>
                   <th>体系 · 考试局 · 科目</th>
-                  <th>当前成绩</th>
+                  <th>起始成绩</th>
                   <th>模考成绩</th>
-                  <th>目标成绩</th>
+                  <th>期望成绩</th>
                   <th>评估</th>
-                  <th>实考成绩</th>
+                  <th title="正式台账次日展示">实考成绩 · T+1</th>
                 </tr>
               </thead>
               <tbody>${renderSubRows(unpaidRows)}</tbody>
@@ -1991,7 +2089,7 @@
           </div>
         ` : ''}
 
-        <div class="drawer-section daily-detail">
+        ${state.role === 'planner' ? `<div class="drawer-section daily-detail">
           <div class="drawer-sec-title">
             <span>三、日常成绩</span>
           </div>
@@ -2006,28 +2104,28 @@
               `).join('')}
             </tbody>
           </table>
-        </div>
+        </div>` : ''}
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>四、语培科目与成绩明细（按单项维度，无老师评估）</span>
+            <span>语培科目与成绩明细（按单项维度，无老师评估）</span>
           </div>
           <table class="detail-tbl">
             <thead>
               <tr>
                 <th>考试 · 单项科目</th>
-                <th>ERP状态</th>
-                <th>当前成绩</th>
+                <th>报课状态</th>
+                <th>起始成绩</th>
                 <th>模考成绩</th>
-                <th>目标成绩</th>
+                <th>期望成绩</th>
                 <th>实考成绩</th>
               </tr>
             </thead>
             <tbody>
-              ${stu.languages.map(l => `
+              ${[...fixedLanguageRows(stu.languages), ...stu.languages.filter(l => !FIXED_LANGUAGE_EXAMS.includes(l.exam))].map(l => `
                 <tr>
                   <td>${l.exam} · ${l.skill}</td>
-                  <td>${l.enrolled ? 'ERP在读' : '未报课'}</td>
+                  <td>${l.skill === '总分' ? '—' : l.enrolled ? '报课' : '没报课'}</td>
                   <td>${scoreCell(stu, 'languages', l, 'start')}</td>
                   <td>${l.mock}</td>
                   <td>${scoreCell(stu, 'languages', l, 'exp')}</td>
@@ -2040,16 +2138,16 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>五、竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
+            <span>竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
           </div>
           <table class="detail-tbl">
             <thead>
               <tr>
                 <th>参与月份 · 项目名称</th>
-                <th>ERP</th>
-                <th>当前成绩</th>
+                <th>报课状态</th>
+                <th>起始成绩</th>
                 <th>模考成绩</th>
-                <th>目标成绩</th>
+                <th>期望成绩</th>
                 <th>评估</th>
                 <th>实考成绩（奖项 / 分数）</th>
               </tr>
@@ -2058,7 +2156,7 @@
               ${stu.competitions.map(cp => `
                 <tr>
                   <td>${cp.month} · ${cp.name}</td>
-                  <td>${cp.enrolled ? '在读' : '未报课'}</td>
+                  <td>${cp.enrolled ? '报课' : '没报课'}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'start')}</td>
                   <td>${cp.mock}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'exp')}</td>
@@ -2072,7 +2170,7 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>六、申请预估分 &amp; 达con成绩</span>
+            <span>申请预估分 &amp; 达con成绩</span>
             <span class="stat-pill">当前数据源：暂无</span>
           </div>
           <div style="padding:10px 12px;background:var(--bg-subtle);border-radius:6px;font-size:12px;color:var(--text-3);">
@@ -2100,8 +2198,8 @@
       const roleState = getRoleColsState();
       document.getElementById('cfg-modal-title').textContent = state.role === 'planner' ? '配置规划师列表展示字段' : '配置学管师列表展示字段';
       document.getElementById('cfg-main-title').textContent = state.role === 'planner'
-        ? '规划师列表展示字段（完整覆盖原 Demo 全部列）'
-        : '学管师列表展示字段（完整覆盖原 Demo 全部 25 列）';
+        ? '规划师列表展示字段'
+        : '学管师列表展示字段';
 
       document.getElementById('cfg-subcols').innerHTML = SUBCOL_META.map(m => `
         <label class="cfg-item">
@@ -2216,11 +2314,22 @@
       }
       if (edit.real) {
         if (group === 'competitions') {
-          course.award = edit.real.award || '-';
-          course.score = edit.real.score;
-          course.uncollected = false;
+          const attempts = [course, ...(course.otherResults || [])];
+          const updates = edit.real.attemptEdits || { [edit.real.resultIndex ?? 0]: edit.real };
+          Object.entries(updates).forEach(([index, data]) => {
+            const attempted = attempts[index];
+            if (!attempted) return;
+            attempted.award = data.award || '-';
+            attempted.score = data.score;
+            attempted.uncollected = false;
+            if (data.date) attempted.month = data.date.slice(0, 7);
+          });
         } else {
-          course.real = edit.real.score;
+          course.real = edit.real.score || '-';
+          if (group === 'subjects' && edit.real.papers) {
+            course.papers = edit.real.papers.filter(paper => paper.subject === course.subject)
+              .map(paper => ({ ...paper, date: paper.date || edit.real.date }));
+          }
         }
       }
       if (edit.daily) course.daily = edit.daily.rows[0].value;
@@ -2242,13 +2351,11 @@
         group === 'languages' ? renderLangBadge(field, course[field], course) :
         renderCompCellBadge(field, course);
       if (field === 'start' || field === 'exp') {
-        const label = field === 'start' ? '当前成绩' : '目标成绩';
+        const label = field === 'start' ? '起始成绩' : '期望成绩';
         return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label}">${badge}</button>`;
       }
       if (field !== 'real' && field !== 'daily') return badge;
-      const existing = field === 'real' && group === 'competitions'
-        ? hasScore(course.award) || hasScore(course.score)
-        : hasScore(course[field]);
+      const existing = field === 'real' ? hasRealGrade(group, course) : hasScore(course[field]);
       const action = existing ? '编辑' : '新增';
       const label = field === 'daily' ? '日常成绩' : '实考成绩';
       const value = field === 'daily' ? `<span class="score-badge" title="${escapeHtml(course.daily)}">${escapeHtml(course.daily || '-')}</span>` : badge;
@@ -2341,8 +2448,8 @@
           ${gradeField('考试体系', gradeInput('system', system, 'readonly'), true)}
           ${gradeField('考试局', gradeInput('board', board || '—', 'readonly'))}
           ${gradeField('采分科目', gradeInput('subject', subject, 'readonly'))}
-          ${countedInput('start', '当前成绩', course.start)}
-          ${countedInput('exp', '目标成绩', course.exp)}
+          ${countedInput('start', '起始成绩', course.start)}
+          ${countedInput('exp', '期望成绩', course.exp)}
           ${gradeField('备注', `<textarea name="note" maxlength="500" placeholder="请输入备注" data-grade-count>${escapeHtml(edit.info?.note)}</textarea>
             <small class="grade-counter" aria-hidden="true">${(edit.info?.note || '').length}/500</small>`, false, true)}
           <div class="grade-wide">
@@ -2580,9 +2687,7 @@
       } else if (field === 'daily' || field === 'daily-add') {
         openDailyGrade(student, group, course, edit, field === 'daily-add' || !hasScore(course.daily));
       } else {
-        const existing = group === 'competitions'
-          ? hasScore(course.award) || hasScore(course.score)
-          : hasScore(course.real);
+        const existing = hasRealGrade(group, course);
         if (existing) openRealEditPage(student, group, course);
         else openExamQueue(student, group, course, edit);
       }
@@ -2640,13 +2745,18 @@
 
     function renderRealEditPage(student, group, course, selectedCourse) {
       const id = gradeActionId(student, group, course);
-      const prior = gradeEdits[id]?.real || {};
+      const saved = gradeEdits[id]?.real || {};
       const [system, board, subject] = examContext(group, course);
       const academic = group === 'subjects';
       const competition = group === 'competitions';
-      const previousFiles = realEditFiles.get(id) || {};
-      const baseGrade = scoreText(competition ? course.score : course.real);
-      const originalDate = prior.date || course.month || '';
+      const competitionBest = competition ? bestCompetitionResult(course) : null;
+      const prior = competition && saved.attemptEdits ? saved.attemptEdits[competitionBest.index] || {} : saved;
+      const attachmentKey = competition ? `${id}:${competitionBest.index}` : id;
+      const previousFiles = realEditFiles.get(attachmentKey) || {};
+      const baseGrade = scoreText(competition ? competitionBest.result.score : course.real);
+      const originalDate = competition
+        ? competitionBest.result.month || prior.date || course.month || ''
+        : prior.date || academicResult(course)?.period || '';
       const entryDate = originalDate.slice(0, 7);
       const officialNames = {
         '数学': 'Mathematics', '高数': 'Further Mathematics', '物理': 'Physics',
@@ -2655,7 +2765,7 @@
       const related = academic ? student.subjects.filter(item => item.system === system && item.board === board) : [course];
       const names = related.map(item => item.subject);
       const availableSubjects = related.filter(item => item !== course &&
-        (!hasScore(item.real) || gradeEdits[gradeActionId(student, group, item)]?.real?.entryOwner === id))
+        (!hasRealGrade(group, item) || gradeEdits[gradeActionId(student, group, item)]?.real?.entryOwner === id))
         .map(item => item.subject);
       const gradeOptions = ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'U', '9', '8', '7', '6', '5', '4', '3', '2', '1'];
       const teachers = ['无授课老师', '演示老师 A', '演示老师 B'];
@@ -2724,6 +2834,7 @@
         paperRows.insertAdjacentHTML('beforeend', `
           <div class="real-entry-row" data-paper-row>
             ${gradeField('科目', realEntrySelect('paperSubject', data.subject || subject, names, true), true)}
+            ${gradeInput('paperDate', data.date, 'type="hidden"')}
             <div class="real-entry-official"><span>官方考试科目</span><output></output></div>
             ${gradeField('官方考试 paper', realEntrySelect('paper', data.paper, Array.from({ length: 6 }, (_, i) => `Paper ${i + 1}`), true), true)}
             ${gradeField('paper 等级', realEntrySelect('paperGrade', data.grade, gradeOptions))}
@@ -2737,7 +2848,7 @@
 
       function addSubject(data, primary = false) {
         const scoreControls = academic ? `
-          ${gradeField('等级', gradeInput('score', data.score, 'list="real-grade-options" required maxlength="40"'), true)}
+          ${gradeField('等级', gradeInput('score', data.score, `list="real-grade-options" maxlength="40" ${primary ? '' : 'required'}`), !primary)}
           ${gradeField(`${system}得分`, gradeInput('points', data.points, 'type="number" min="0" step="any"'))}
           ${gradeField('1v1 授课老师', realEntrySelect('teacher', data.teacher, teachers))}
           ${gradeField('班课授课老师', realEntrySelect('classTeacher', data.classTeacher, teachers))}
@@ -2763,11 +2874,12 @@
         output.textContent = officialNames[name] || name || '—';
       }
 
-      addSubject({ ...prior, score: baseGrade, award: scoreText(course.award) }, true);
+      addSubject({ ...prior, score: baseGrade, award: scoreText(competitionBest?.result.award) }, true);
       (prior.extraSubjects || []).forEach(record => addSubject(record));
       if (academic) {
-        (prior.papers || []).forEach(addPaper);
-        if (!(prior.papers || []).length) paperRows.innerHTML = '<p class="grade-hint" data-paper-empty>暂无 paper 成绩</p>';
+        const initialPapers = prior.papers || course.papers || [];
+        initialPapers.forEach(addPaper);
+        if (!initialPapers.length) paperRows.innerHTML = '<p class="grade-hint" data-paper-empty>暂无 paper 成绩</p>';
         form.insertAdjacentHTML('beforeend', `<datalist id="real-grade-options">${gradeOptions.map(option => `<option value="${option}">`).join('')}</datalist>`);
       }
       form.querySelector('[data-add-paper]')?.addEventListener('click', () => {
@@ -2804,10 +2916,6 @@
         const valuesAt = row => Object.fromEntries([...row.querySelectorAll('[name]')].map(control => [control.name, control.value.trim()]));
         const records = [...subjectRows.children].map(valuesAt);
         const [primary, ...extraSubjects] = records;
-        if (records.some(record => !record.score && !record.award)) {
-          error.textContent = competition ? '请至少填写奖项或分数。' : '请填写每个科目的成绩。';
-          return;
-        }
         if (new Set(records.map(record => record.subject)).size !== records.length) {
           error.textContent = '每个科目只能录入一次。';
           return;
@@ -2819,18 +2927,26 @@
           release: form.elements.release.value,
           note: form.elements.note.value.trim(),
           papers: [...(paperRows?.querySelectorAll('[data-paper-row]') || [])].map(row => {
-            const { paperSubject, paper, paperGrade, paperScore, paperTeacher, paperClassTeacher } = valuesAt(row);
-            return { subject: paperSubject, paper, grade: paperGrade, score: paperScore, teacher: paperTeacher, classTeacher: paperClassTeacher };
+            const { paperSubject, paper, paperGrade, paperScore, paperTeacher, paperClassTeacher, paperDate } = valuesAt(row);
+            return { subject: paperSubject, paper, grade: paperGrade, score: paperScore, teacher: paperTeacher, classTeacher: paperClassTeacher,
+              date: month === entryDate ? paperDate || month : month };
           }),
-          extraSubjects
+          extraSubjects,
+          ...(competition ? { resultIndex: competitionBest.index } : {})
         };
+        const hasPapers = record.papers.some(paper => paper.subject === subject && (hasScore(paper.grade) || hasScore(paper.score)));
+        if (!hasScore(primary.score) && !hasScore(primary.award) && !hasPapers) {
+          error.textContent = academic ? '请填写科目等级，或至少录入一张有成绩的 Paper。'
+            : competition ? '请至少填写奖项或分数。' : '请填写实考成绩。';
+          return;
+        }
         try {
           saveRealEntry(student, group, course, related, record);
         } catch (failure) {
           error.textContent = failure.message;
           return;
         }
-        realEditFiles.set(id, { evidence: attachments.evidence(), comment: attachments.comment() });
+        realEditFiles.set(attachmentKey, { evidence: attachments.evidence(), comment: attachments.comment() });
         realPageState.saved = true;
         history.back();
       });
@@ -2848,6 +2964,11 @@
 
     function saveRealEntry(student, group, course, related, record) {
       const id = gradeActionId(student, group, course);
+      const previous = gradeEdits[id]?.real;
+      if (group === 'competitions') {
+        const attemptEdits = previous?.attemptEdits || (previous ? { [previous.resultIndex ?? 0]: previous } : {});
+        record = { ...record, attemptEdits: { ...attemptEdits, [record.resultIndex]: record } };
+      }
       const edits = { ...gradeEdits, [id]: { ...gradeEdits[id], real: record } };
       const removed = [];
       related.filter(item => item !== course).forEach(item => {
@@ -2855,7 +2976,7 @@
         const secondary = record.extraSubjects.find(row => row.subject === item.subject);
         const linked = edits[key]?.real?.entryOwner === id;
         if (secondary) {
-          if (hasScore(item.real) && !linked) throw new Error('该科目已有独立实考记录，请从台账编辑该记录。');
+          if (hasRealGrade(group, item) && !linked) throw new Error('该科目已有独立实考记录，请从台账编辑该记录。');
           const { date, release } = record;
           edits[key] = { ...edits[key], real: { ...secondary, date, release, entryOwner: id } };
         } else if (linked) {
