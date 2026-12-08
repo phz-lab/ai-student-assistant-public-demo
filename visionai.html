@@ -2931,8 +2931,9 @@
           note: form.elements.note.value.trim(),
           papers: [...(paperRows?.querySelectorAll('[data-paper-row]') || [])].map(row => {
             const { paperSubject, paper, paperGrade, paperScore, paperTeacher, paperClassTeacher, paperDate } = valuesAt(row);
+            const keepPaperDate = paperDate && (month === entryDate || paperDate.slice(0, 7) !== entryDate);
             return { subject: paperSubject, paper, grade: paperGrade, score: paperScore, teacher: paperTeacher, classTeacher: paperClassTeacher,
-              date: month === entryDate ? paperDate || month : month };
+              date: keepPaperDate ? paperDate : month };
           }),
           extraSubjects,
           ...(competition ? { resultIndex: competitionBest.index } : {})
