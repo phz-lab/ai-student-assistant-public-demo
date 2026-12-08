@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionAI · 学生台账（含全部原有字段 + 学科选课与成绩合一）</title>
+  <style>
+    :root {
+      --bg-page: #f5f7fa;
+      --bg-sidebar: #f7f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f7f8fa;
+      --bg-hover: #f2f4f7;
+      --border: #e5e7eb;
+      --border-light: #eef0f3;
+      --text-1: #1f2329;
+      --text-2: #4e5969;
+      --text-3: #86909c;
+      --primary: #1677ff;
+      --primary-bg: #e8f3ff;
+      --primary-border: #bae0ff;
+      --success: #237804;
+      --success-bg: #f6ffed;
+      --success-border: #b7eb8f;
+      --danger: #cf1322;
+      --danger-bg: #fff1f0;
+      --danger-border: #ffa39e;
+      --warn: #ad6800;
+      --warn-bg: #fffbe6;
+      --warn-border: #ffe58f;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text-1);
+      background: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; }
+
+    /* Shell Layout */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 196px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 16px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-1);
+      letter-spacing: -0.3px;
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #1f2329;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-2);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+    .nav-item:hover { background: #eceff3; }
+    .nav-item.active {
+      background: #ffffff;
+      color: var(--text-1);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .nav-sub {
+      padding-left: 30px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .nav-group-label {
+      margin-top: 8px;
+      padding: 6px 12px 2px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* Main Area */
+    .main-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      height: 48px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-1);
+    }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Role & Sub Tabs */
+    .tabs-bar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      gap: 24px;
+    }
+    .tab-btn {
+      padding: 11px 2px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--text-2);
+      cursor: pointer;
+      position: relative;
+    }
+    .tab-btn:hover { color: var(--primary); }
+    .tab-btn.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+    .subtabs-bar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      gap: 20px;
+    }
+    .subtab-btn {
+      padding: 9px 2px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      color: var(--text-2);
+      cursor: pointer;
+      position: relative;
+    }
+    .subtab-btn:hover { color: var(--primary); }
+    .subtab-btn.active {
+      color: var(--primary);
+      font-weight: 500;
+    }
+    .subtab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--primary);
+    }
+
+    /* Content */
+    .content {
+      padding: 16px 20px 28px;
+      flex: 1;
+      min-width: 0;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-1);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge-new {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-bg);
+      color: var(--primary);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-1);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #0958d9; color: #fff; }
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 12px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text-2);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--primary);
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* Filter Panel */
+    .filter-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: none;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .filter-panel.open { display: flex; }
+    .filter-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .filter-field select, .filter-field input {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      font-size: 12px;
+      color: var(--text-1);
+    }
+
+    /* Table with Sticky Left & Sticky Right */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      position: relative;
+    }
+    table.ledger-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    table.ledger-table thead th {
+      background: #fafafa;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border-light);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-1);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    table.ledger-table thead th:last-child { border-right: none; }
+    table.ledger-table tbody td {
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      padding: 12px;
+      vertical-align: top;
+      background: #ffffff;
+    }
+    table.ledger-table tbody td:last-child { border-right: none; }
+    table.ledger-table tbody tr:last-child td { border-bottom: none; }
+    table.ledger-table tbody tr:hover td { background: #fafcff; }
+
+    /* Sticky First & Last Columns */
+    .sticky-left {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+    }
+    thead .sticky-left { z-index: 6; background: #fafafa; }
+    .sticky-right {
+      position: sticky;
+      right: 0;
+      z-index: 4;
+      box-shadow: -2px 0 6px rgba(0, 0, 0, 0.04);
+    }
+    thead .sticky-right { z-index: 6; background: #fafafa; }
+
+    /* Unified Subject Matrix Column */
+    .th-subject-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .th-subject-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .th-subgrid, .course-grid {
+      display: grid;
+      align-items: center;
+      gap: 4px;
+    }
+    .th-subgrid {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+    }
+    .th-subgrid .c-num { text-align: center; }
+
+    .cell-subj-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .cell-subj-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--bg-subtle);
+      color: var(--text-2);
+      border: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+    .stat-pill.enrolled {
+      background: var(--primary-bg);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .stat-pill.clickable { cursor: pointer; }
+    .stat-pill.clickable:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .stat-pill.clickable.active {
+      background: #1f2329;
+      color: #fff;
+      border-color: #1f2329;
+    }
+
+    .cell-subhead {
+      display: grid;
+      align-items: center;
+      gap: 4px;
+      padding: 0 6px 4px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #eef0f3;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+    }
+    .cell-subhead .c-num { text-align: center; }
+    .comp-month {
+      font-size: 11px;
+      color: var(--text-3);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .course-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .course-grid {
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid #eef1f6;
+    }
+    .course-grid.is-unpaid {
+      background: #ffffff;
+      border: 1px dashed #d9dde5;
+    }
+    .course-name-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .tag-state {
+      flex-shrink: 0;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--primary-bg);
+      color: var(--primary);
+      font-weight: 500;
+    }
+    .tag-state.unpaid {
+      background: #f2f3f5;
+      color: var(--text-3);
+      font-weight: 400;
+    }
+    .course-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .course-grid.is-unpaid .course-label {
+      color: var(--text-2);
+      font-weight: 400;
+    }
+
+    .score-cell {
+      text-align: center;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-badge {
+      display: inline-block;
+      min-width: 34px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      color: var(--text-1);
+      font-weight: 500;
+    }
+    .score-badge.eval {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: #0958d9;
+    }
+    .score-badge.real {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+    .score-badge.warn {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+    .score-badge.todo {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      font-size: 11px;
+    }
+    .score-badge.dash {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-3);
+      font-weight: 400;
+    }
+
+    .lang-sub-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 8px 4px 22px;
+      font-size: 11px;
+      color: var(--text-2);
+      background: #f8fafc;
+      border-left: 1px solid #eef1f6;
+      border-right: 1px solid #eef1f6;
+      border-bottom: 1px solid #eef1f6;
+      border-radius: 0 0 6px 6px;
+      margin-top: -5px;
+    }
+    .lang-sub-strip.is-unpaid {
+      background: #ffffff;
+      border-left: 1px dashed #d9dde5;
+      border-right: 1px dashed #d9dde5;
+      border-bottom: 1px dashed #d9dde5;
+      color: var(--text-3);
+    }
+    .lang-sub-row {
+      display: grid;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px 3px 18px;
+      font-size: 11px;
+      background: #ffffff;
+      border-left: 2px solid var(--primary-border);
+      border-right: 1px solid #eef1f6;
+      border-bottom: 1px dashed #eef1f6;
+    }
+    .lang-sub-row:last-child {
+      border-bottom: 1px solid #eef1f6;
+      border-radius: 0 0 6px 6px;
+    }
+    .lang-sub-label {
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .sub-pill {
+      display: inline-block;
+      min-width: 34px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .sub-pill.warn {
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .sub-pill.real {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .cell-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+
+    .unpaid-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px dashed #d9dde5;
+      font-size: 12px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      padding: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Basic & BI Cells */
+    .stu-name { font-weight: 500; color: var(--text-1); white-space: nowrap; }
+    .nowrap { white-space: nowrap; color: var(--text-2); font-size: 12px; }
+    .num-val { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text-1); font-size: 12px; }
+    .vip-tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      background: #fff7e6;
+      color: #d46b08;
+      border: 1px solid #ffd591;
+      white-space: nowrap;
+    }
+    .vip-tag.normal {
+      background: #f5f5f5;
+      color: var(--text-2);
+      border-color: #d9d9d9;
+    }
+    .bi-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+      white-space: nowrap;
+    }
+    .bi-tag.risk {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .target-text { color: var(--text-2); line-height: 1.5; width: 185px; font-size: 12px; }
+    .mini-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .mini-kv-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .kv-title { font-weight: 500; color: var(--text-1); min-width: 38px; }
+    .kv-val { color: var(--text-2); }
+
+    /* Legend strip */
+    .legend-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    /* Drawer & Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      display: none;
+      z-index: 40;
+    }
+    .overlay.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(640px, 94vw);
+      background: #fff;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.12);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-title { font-size: 15px; font-weight: 600; }
+    .drawer-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .drawer-section { margin-bottom: 18px; }
+    .drawer-sec-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    table.detail-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    table.detail-tbl th {
+      background: #fafafa;
+      padding: 7px 8px;
+      text-align: left;
+      color: var(--text-2);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    table.detail-tbl td {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-light);
+      color: var(--text-1);
+    }
+    table.detail-tbl tr:last-child td { border-bottom: none; }
+
+    /* Config Modal */
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(520px, 94vw);
+      max-height: 86vh;
+      background: #fff;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+    }
+    .modal.open { display: flex; }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .cfg-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin: 12px 0 6px;
+    }
+    .cfg-group-title:first-child { margin-top: 0; }
+    .cfg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 12px;
+    }
+    .cfg-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-1);
+      cursor: pointer;
+    }
+    .cfg-item.disabled {
+      color: var(--text-3);
+      cursor: not-allowed;
+    }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2329;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">V</span>
+        <span>VisionAI</span>
+      </div>
+      <button type="button" class="nav-item active" data-nav="ledger">学生台账</button>
+      <button type="button" class="nav-item" data-nav="ai">AI 助手</button>
+      <div class="nav-group-label">AI 质检</div>
+      <button type="button" class="nav-item nav-sub" data-nav="alert">AI 客诉预警</button>
+      <div class="nav-group-label">AI 配置</div>
+      <button type="button" class="nav-item nav-sub" data-nav="cfg1">客诉预警配置</button>
+      <button type="button" class="nav-item nav-sub" data-nav="cfg2">报表字段维护中心</button>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <span class="topbar-title">学生台账</span>
+        <div class="user-chip">
+          <span class="avatar">测</span>
+          <span>测试</span>
+        </div>
+      </header>
+
+      <div class="tabs-bar" id="role-tabs">
+        <button type="button" class="tab-btn active" data-role="planner">规划师</button>
+        <button type="button" class="tab-btn" data-role="manager">学管师</button>
+      </div>
+
+      <div class="subtabs-bar" id="sub-tabs">
+        <button type="button" class="subtab-btn active" data-sub="overview">学生情况总览</button>
+        <button type="button" class="subtab-btn" data-sub="monthly">长线月度跟进</button>
+        <button type="button" class="subtab-btn" data-sub="season">当季申请跟进</button>
+        <button type="button" class="subtab-btn" data-sub="offer">Offer与达con</button>
+      </div>
+
+      <main class="content">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span id="view-title">规划师 · 学生档案</span>
+              <span class="badge-new" id="col-count-badge">共 14 列（已合并原选课 + 学科成绩）</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="seg-group" id="manager-scope" style="display:none;" role="group" aria-label="班主任范围">
+                <button type="button" class="seg-btn active" data-scope="exclusive">专属班主任</button>
+                <button type="button" class="seg-btn" data-scope="class">班课班主任</button>
+              </div>
+              <button type="button" class="btn" id="btn-config">字段配置</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button type="button" class="btn" id="btn-toggle-filter">筛选</button>
+              <button type="button" class="btn" id="btn-clear-filter">清空筛选</button>
+            </div>
+            <div class="toolbar-right">
+              <button type="button" class="btn btn-sm" id="btn-jump-subj">定位到成绩列</button><span style="font-size:12px;color:var(--text-3);" id="row-count">共 4 位学生 · 支持左右横向滚动</span>
+            </div>
+          </div>
+
+          <div class="filter-panel" id="filter-panel">
+            <label class="filter-field">
+              考试体系
+              <select id="f-system">
+                <option value="">全部体系</option>
+                <option value="A-Level">A-Level</option>
+                <option value="IGCSE">IGCSE</option>
+                <option value="IB">IB</option>
+              </select>
+            </label>
+            <label class="filter-field">
+              考试局
+              <select id="f-board">
+                <option value="">全部考试局</option>
+                <option value="CAIE">CAIE</option>
+                <option value="EDEXCEL-IAL">EDEXCEL-IAL</option>
+                <option value="IBO">IBO</option>
+              </select>
+            </label>
+            <label class="filter-field">
+              科目关键词
+              <input type="text" id="f-subject" placeholder="如 数学 / 物理 / 经济" />
+            </label>
+            <label class="filter-field">
+              ERP报课态
+              <select id="f-enroll">
+                <option value="">全部</option>
+                <option value="enrolled">仅含ERP在读</option>
+                <option value="has-unpaid">含未报课选课</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="table-scroll">
+            <table class="ledger-table">
+              <thead id="table-head"></thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="legend-strip">
+            <div class="legend-items">
+              <span>在读 = ERP已报课（缺模考标「待测」）</span>
+              <span>未报课 = 校内选课（不误报待测）</span>
+              <span>蓝底 = 唯寻老师评估</span>
+              <span>绿底 = 正式实考</span>
+              <span>红底 = 模考/评估低于期望 ≥2 档</span>
+            </div>
+            <span>表格左侧固定「学生姓名」、右侧固定「操作」，可左右滑动核对全部原有字段</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Detail Slide-over Drawer -->
+  <aside class="drawer" id="detail-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title" id="drawer-title">学生明细</div>
+      <button type="button" class="btn btn-sm" id="btn-close-drawer">关闭</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- Field Config Modal -->
+  <div class="modal" id="config-modal" role="dialog" aria-modal="true" aria-label="字段配置">
+    <div class="modal-head">
+      <span id="cfg-modal-title">字段配置（实时生效）</span>
+      <button type="button" class="btn btn-sm" id="btn-close-config">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="cfg-group-title">学科矩阵列内显示的成绩口径（当前可用前 5 项）</div>
+      <div class="cfg-grid" id="cfg-subcols"></div>
+
+      <div class="cfg-group-title">语培矩阵列内显示的成绩口径（当前可用 4 项，无老师评估）</div>
+      <div class="cfg-grid" id="cfg-langcols"></div>
+
+      <div class="cfg-group-title">竞赛背提矩阵列内显示的成绩口径（5 项）</div>
+      <div class="cfg-grid" id="cfg-compcols"></div>
+
+      <div class="cfg-group-title" id="cfg-main-title">规划师列表展示字段（与原 Demo 完整对齐）</div>
+      <div class="cfg-grid" id="cfg-maincols"></div>
+
+      <div class="cfg-group-title">待接入数据源（暂不可选）</div>
+      <div class="cfg-grid">
+        <label class="cfg-item disabled"><input type="checkbox" disabled /> 预估分（申请）· 暂无</label>
+        <label class="cfg-item disabled"><input type="checkbox" disabled /> 达con成绩 · 暂无</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-sm" id="btn-reset-config">恢复默认</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-done-config">完成</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const GRADE_RANK = {
+      'A*': 7, 'A': 6, 'B': 5, 'C': 4, 'D': 3, 'E': 2, 'U': 1,
+      '7': 7, '6': 6, '5': 5, '4': 4, '3': 3, '2': 2, '1': 1
+    };
+
+    const STUDENTS = [
+      {
+        id: 'stu01',
+        name: '演示学生01',
+        code: 'DEMO-C0001',
+        vip: '黑金会员',
+        systemSummary: 'IGCSE、A-Level',
+        school: '示例国际学校A',
+        grade: '11',
+        entryYear: '2027',
+        target: '物理工程地理环境 / 英国 - 剑桥大学',
+        order: '升学规划演示订单01',
+        progress: 3,
+        // 学管师 BI & 团队字段
+        headTeacher: '陈班主任',
+        advisor: '林顾问',
+        planner: '周规划师',
+        enrolledSubjectsTxt: 'AL数学、IG数学',
+        subjUnscheduledHrs: '18h',
+        subjLastMonth: '2026-12',
+        enrolledLangTxt: '雅思1v1',
+        langUnscheduledHrs: '12h',
+        langLastMonth: '2026-12',
+        hasPlan: '是',
+        totalUnscheduledHrs: '30h',
+        churnTag: '正常在读',
+        churnRisk: false,
+        lastEndDate: '2027-05-30',
+        monthlyFollow: '已完成本月复盘',
+        subjects: [
+          { system: 'IGCSE', board: 'CAIE', subject: '数学', enrolled: true, start: 'C', mock: 'B', exp: 'A', eval: 'C', real: '-', daily: '校内 A' },
+          { system: 'A-Level', board: 'CAIE', subject: '数学', enrolled: true, start: 'B', mock: '待测', exp: 'A*', eval: 'A', real: '-', daily: '校内 A' },
+          { system: 'IGCSE', board: 'CAIE', subject: '物理', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: 'B', daily: '校内 B' },
+          { system: 'A-Level', board: 'CAIE', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 B+' }
+        ],
+        languages: [
+          { exam: '雅思', skill: '写作', enrolled: true, start: '5.0', mock: '6.0', exp: '7.0', real: '-' },
+          { exam: '雅思', skill: '口语', enrolled: true, start: '5.5', mock: '待测', exp: '7.0', real: '-' },
+          { exam: '雅思', skill: '听力', enrolled: false, start: '-', mock: '-', exp: '7.5', real: '7.0' },
+          { exam: '雅思', skill: '阅读', enrolled: false, start: '-', mock: '-', exp: '7.5', real: '7.0' }
+        ],
+        competitions: [
+          { month: '2026-01', name: 'AMC8', enrolled: true, start: '15分', mock: '20分', exp: '前5%', eval: '荣誉奖', award: '荣誉奖', score: '21分', uncollected: false },
+          { month: '2026-03', name: 'BPhO Round 1', enrolled: true, start: 'Bronze', mock: '待测', exp: 'Gold', eval: 'Silver', award: '-', score: '', uncollected: false }
+        ]
+      },
+      {
+        id: 'stu02',
+        name: '演示学生02',
+        code: 'DEMO-C0002',
+        vip: 'VIP会员',
+        systemSummary: 'A-Level',
+        school: '示例国际学校B',
+        grade: '11',
+        entryYear: '2027',
+        target: '物理工程地理环境 / 英国 - 帝国理工学院 / 中国香港 - 香港科技大学',
+        order: '升学规划演示订单02',
+        progress: 2,
+        headTeacher: '王班主任',
+        advisor: '赵顾问',
+        planner: '周规划师',
+        enrolledSubjectsTxt: 'AL数学、AL高数',
+        subjUnscheduledHrs: '6h',
+        subjLastMonth: '2026-12',
+        enrolledLangTxt: '托福冲刺',
+        langUnscheduledHrs: '4h',
+        langLastMonth: '2026-11',
+        hasPlan: '是',
+        totalUnscheduledHrs: '10h',
+        churnTag: '低课时预警',
+        churnRisk: true,
+        lastEndDate: '2027-04-20',
+        monthlyFollow: '待约课（数学预警）',
+        subjects: [
+          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '数学', enrolled: true, start: 'C', mock: 'C', exp: 'A', eval: 'D', real: '-', daily: '校内 B' },
+          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '高数', enrolled: true, start: 'B', mock: 'B', exp: 'A*', eval: 'A', real: 'B', daily: '校内 A' },
+          { system: 'A-Level', board: 'EDEXCEL-IAL', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 A' }
+        ],
+        languages: [
+          { exam: '托福', skill: '口语', enrolled: true, start: '21', mock: '22', exp: '25', real: '-' },
+          { exam: '托福', skill: '写作', enrolled: true, start: '22', mock: '23', exp: '25', real: '-' },
+          { exam: '托福', skill: '阅读', enrolled: false, start: '-', mock: '-', exp: '28', real: '27' },
+          { exam: '托福', skill: '听力', enrolled: false, start: '-', mock: '-', exp: '27', real: '26' }
+        ],
+        competitions: [
+          { month: '2026-03', name: '商科BPA客观组 全国站', enrolled: true, start: '区赛', mock: '前15%', exp: '全国金奖', eval: '全国银奖', award: '全国银奖', score: '', uncollected: true },
+          { month: '2025-11', name: 'AMC12', enrolled: true, start: '82分', mock: '102分', exp: '110分', eval: '晋级AIME', award: '晋级AIME', score: '108分', uncollected: false },
+          { month: '2026-04', name: 'NEC 初赛', enrolled: false, start: '-', mock: '-', exp: '全国站', eval: '-', award: '-', score: '', uncollected: false }
+        ]
+      },
+      {
+        id: 'stu03',
+        name: '演示学生03',
+        code: 'DEMO-C0003',
+        vip: '普通会员',
+        systemSummary: 'IB',
+        school: '示例国际学校C',
+        grade: '11',
+        entryYear: '2027',
+        target: '物理工程地理环境 / 中国香港 - 香港科技大学',
+        order: '升学规划演示订单03',
+        progress: 1,
+        headTeacher: '陈班主任',
+        advisor: '林顾问',
+        planner: '李规划师',
+        enrolledSubjectsTxt: 'IB数学AA HL、IB物理HL',
+        subjUnscheduledHrs: '24h',
+        subjLastMonth: '2026-12',
+        enrolledLangTxt: '未报名',
+        langUnscheduledHrs: '0h',
+        langLastMonth: '-',
+        hasPlan: '是',
+        totalUnscheduledHrs: '24h',
+        churnTag: '正常在读',
+        churnRisk: false,
+        lastEndDate: '2027-06-15',
+        monthlyFollow: '已完成本月复盘',
+        subjects: [
+          { system: 'IB', board: 'IBO', subject: '数学 AA HL', enrolled: true, start: '5', mock: '5', exp: '7', eval: '6', real: '-', daily: '校内 6' },
+          { system: 'IB', board: 'IBO', subject: '物理 HL', enrolled: true, start: '5', mock: '6', exp: '7', eval: '6', real: '6', daily: '校内 6' }
+        ],
+        languages: [
+          { exam: '多邻国', skill: '总分', enrolled: false, start: '-', mock: '-', exp: '130', real: '125' },
+          { exam: 'GRE', skill: 'Verbal', enrolled: false, start: '-', mock: '-', exp: '158', real: '153' },
+          { exam: 'GRE', skill: 'Quant', enrolled: false, start: '-', mock: '-', exp: '167', real: '165' }
+        ],
+        competitions: [
+          { month: '2025-11', name: 'BPhO Round 1', enrolled: true, start: 'Silver', mock: 'Gold', exp: 'Top Gold', eval: 'Top Gold', award: '超级金奖', score: 'Top Gold', uncollected: false }
+        ]
+      },
+      {
+        id: 'stu04',
+        name: '演示学生04',
+        code: 'DEMO-C0004',
+        vip: '黑金会员',
+        systemSummary: 'A-Level',
+        school: '示例国际学校A',
+        grade: '12',
+        entryYear: '2026',
+        target: '商科经济 / 英国 - 伦敦政治经济学院',
+        order: '升学规划演示订单04',
+        progress: 2,
+        headTeacher: '王班主任',
+        advisor: '赵顾问',
+        planner: '李规划师',
+        enrolledSubjectsTxt: 'AL经济、AL数学',
+        subjUnscheduledHrs: '14h',
+        subjLastMonth: '2026-12',
+        enrolledLangTxt: '雅思强化',
+        langUnscheduledHrs: '8h',
+        langLastMonth: '2026-12',
+        hasPlan: '是',
+        totalUnscheduledHrs: '22h',
+        churnTag: '正常在读',
+        churnRisk: false,
+        lastEndDate: '2026-06-30',
+        monthlyFollow: '考前冲刺跟进中',
+        subjects: [
+          { system: 'A-Level', board: 'CAIE', subject: '经济', enrolled: true, start: 'B', mock: 'A', exp: 'A*', eval: 'A*', real: '-', daily: '校内 A*' },
+          { system: 'A-Level', board: 'CAIE', subject: '数学', enrolled: true, start: 'A', mock: 'A', exp: 'A*', eval: 'A*', real: 'A', daily: '校内 A*' },
+          { system: 'A-Level', board: 'CAIE', subject: '历史', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 A' }
+        ],
+        languages: [
+          { exam: '雅思', skill: '写作', enrolled: true, start: '6.0', mock: '7.0', exp: '7.0', real: '6.5' },
+          { exam: '雅思', skill: '口语', enrolled: true, start: '6.0', mock: '7.0', exp: '7.0', real: '6.5' },
+          { exam: '雅思', skill: '总分', enrolled: false, start: '6.5', mock: '7.5', exp: '7.5', real: '7.0' }
+        ],
+        competitions: [
+          { month: '2026-06', name: 'John Locke 论文赛', enrolled: true, start: '初稿', mock: 'B+', exp: 'Shortlist', eval: 'Shortlist', award: 'Shortlist', score: '', uncollected: true },
+          { month: '2026-03', name: '商科BPA客观组 全国站', enrolled: false, start: '-', mock: '-', exp: '全国金奖', eval: '-', award: '全国金奖', score: '前5%', uncollected: false }
+        ]
+      }
+    ];
+
+    const SUBCOL_META = [
+      { key: 'start', label: '起始', source: '考试平台&前测' },
+      { key: 'mock', label: '模考', source: '模考报告-当前等第' },
+      { key: 'exp', label: '期望', source: '模考报告-目标等第' },
+      { key: 'eval', label: '评估', source: '模考报告-预估大考成绩' },
+      { key: 'real', label: '实考', source: '科目-实考成绩' }
+    ];
+
+    const LANGCOL_META = [
+      { key: 'start', label: '起始', source: '考试平台&前测' },
+      { key: 'mock', label: '模考', source: '模考报告-当前等第' },
+      { key: 'exp', label: '期望', source: '模考报告-目标等第' },
+      { key: 'real', label: '实考', source: '语培-实考成绩' }
+    ];
+
+    const COMPCOL_META = [
+      { key: 'start', label: '起始', source: '前测/入班评估' },
+      { key: 'mock', label: '模考', source: '竞赛阶段模考' },
+      { key: 'exp', label: '期望', source: '目标奖项/分数' },
+      { key: 'eval', label: '评估', source: '老师预估结果' },
+      { key: 'real', label: '实考(奖/分)', source: '项目奖项 + 项目成绩' }
+    ];
+
+    // Planner columns matching the original Demo's 15 columns (with 选课 + 学科成绩 merged into subjectMatrix)
+    const PLANNER_COLS = [
+      { key: 'code', label: '客户编号', defaultOn: true },
+      { key: 'vip', label: '会员等级', defaultOn: true },
+      { key: 'systemSummary', label: '学生体系', defaultOn: true },
+      { key: 'school', label: '在读学校', defaultOn: true },
+      { key: 'grade', label: '在读年级', defaultOn: true },
+      { key: 'entryYear', label: '入学年份', defaultOn: true },
+      { key: 'target', label: '申请目标', defaultOn: true },
+      { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
+      { key: 'lang', label: '语培成绩', defaultOn: true },
+      { key: 'comp', label: '竞赛背提', defaultOn: true },
+      { key: 'progress', label: '申请进展', defaultOn: true },
+      { key: 'order', label: '规划订单', defaultOn: true }
+    ];
+
+    // Manager columns matching the original Demo's 26 columns (with 选课 + 学科成绩 merged into subjectMatrix)
+    const MANAGER_COLS = [
+      { key: 'code', label: '客户编号', defaultOn: true },
+      { key: 'headTeacher', label: '当前专属班主任', defaultOn: true },
+      { key: 'advisor', label: '当前顾问', defaultOn: true },
+      { key: 'planner', label: '当前规划师', defaultOn: true },
+      { key: 'vip', label: '会员等级', defaultOn: true },
+      { key: 'systemSummary', label: '学生体系', defaultOn: true },
+      { key: 'school', label: '在读学校', defaultOn: true },
+      { key: 'grade', label: '在读年级', defaultOn: true },
+      { key: 'enrolledSubjectsTxt', label: '报名学科', defaultOn: true },
+      { key: 'subjUnscheduledHrs', label: '学科未排课时', defaultOn: true },
+      { key: 'subjLastMonth', label: '学科最后排课月份', defaultOn: true },
+      { key: 'enrolledLangTxt', label: '报名语培', defaultOn: true },
+      { key: 'langUnscheduledHrs', label: '语培未排课时', defaultOn: true },
+      { key: 'langLastMonth', label: '语培最后排课月份', defaultOn: true },
+      { key: 'hasPlan', label: '是否报名规划', defaultOn: true },
+      { key: 'totalUnscheduledHrs', label: '未排总课时', defaultOn: true },
+      { key: 'churnTag', label: '激活流失tag', defaultOn: true },
+      { key: 'lastEndDate', label: '最后结课日期', defaultOn: true },
+      { key: 'target', label: '地区 / 目标', defaultOn: true },
+      { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
+      { key: 'lang', label: '语培成绩', defaultOn: true },
+      { key: 'comp', label: '竞赛背提', defaultOn: true },
+      { key: 'monthlyFollow', label: '当月跟进', defaultOn: true }
+    ];
+
+    function buildDefaultMap(cols) {
+      const m = {};
+      cols.forEach(c => { m[c.key] = c.defaultOn; });
+      return m;
+    }
+
+    const state = {
+      role: 'planner',
+      subtab: 'overview',
+      mode: 'compact',
+      expandedUnpaid: {},
+      expandedUnpaidLang: {},
+      expandedLangSub: {},
+      expandedComp: {},
+      filters: { system: '', board: '', subject: '', enroll: '' },
+      subCols: { start: true, mock: true, exp: true, eval: true, real: true },
+      langCols: { start: true, mock: true, exp: true, real: true },
+      compCols: { start: true, mock: true, exp: true, eval: true, real: true },
+      plannerCols: buildDefaultMap(PLANNER_COLS),
+      managerCols: buildDefaultMap(MANAGER_COLS)
+    };
+
+    function isLower(actual, target) {
+      if (!actual || !target || actual === '-' || target === '-' || actual === '待测') return false;
+      const a = GRADE_RANK[actual];
+      const b = GRADE_RANK[target];
+      return a !== undefined && b !== undefined && (b - a) >= 2;
+    }
+
+    function isRiskCourse(c) {
+      if (!c.enrolled) return false;
+      return c.mock === '待测' || isLower(c.mock, c.exp) || isLower(c.eval, c.exp);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function getActiveSubCols() {
+      const list = SUBCOL_META.filter(m => state.subCols[m.key]);
+      return list.length ? list : [SUBCOL_META[1]];
+    }
+
+    function getGridTemplate(subCols) {
+      return `minmax(205px, 1fr) ${subCols.map(() => '40px').join(' ')}`;
+    }
+
+    function getActiveLangCols() {
+      const list = LANGCOL_META.filter(m => state.langCols[m.key]);
+      return list.length ? list : [LANGCOL_META[1]];
+    }
+
+    function getLangGridTemplate(langCols) {
+      return `minmax(122px, 1fr) ${langCols.map(() => '42px').join(' ')}`;
+    }
+
+    function getActiveCompCols() {
+      const list = COMPCOL_META.filter(m => state.compCols[m.key]);
+      return list.length ? list : [COMPCOL_META[4]];
+    }
+
+    function getCompGridTemplate(compCols) {
+      const widths = { start: '48px', mock: '50px', exp: '58px', eval: '58px', real: '104px' };
+      return `minmax(168px, 1fr) ${compCols.map(c => widths[c.key]).join(' ')}`;
+    }
+
+    function renderCompCellBadge(key, cp) {
+      if (key === 'real') {
+        const hasAward = cp.award && cp.award !== '-';
+        if (hasAward && cp.score) return `<span class="score-badge real" style="font-size:11px;">${cp.award}·${cp.score}</span>`;
+        if (hasAward && cp.uncollected) return `<span class="score-badge real" style="font-size:11px;">${cp.award}·未采分</span>`;
+        if (hasAward) return `<span class="score-badge real" style="font-size:11px;">${cp.award}</span>`;
+        if (cp.score) return `<span class="score-badge real" style="font-size:11px;">${cp.score}</span>`;
+        if (cp.uncollected) return `<span class="score-badge dash" style="border:1px dashed #d9dde5;font-size:11px;padding:1px 4px;">未采到分</span>`;
+        return `<span class="score-badge todo">待采分</span>`;
+      }
+      const val = cp[key];
+      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
+      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
+      if (key === 'eval') return `<span class="score-badge eval" style="font-size:11px;">${val}</span>`;
+      return `<span class="score-badge" style="font-size:11px;">${val}</span>`;
+    }
+
+    function isLangBelow(examName, skillName, actual, target) {
+      const a = parseFloat(actual);
+      const b = parseFloat(target);
+      if (isNaN(a) || isNaN(b)) return false;
+      if (examName === '雅思') return (b - a) >= 1.0;
+      if (examName === '托福') return skillName === '总分' ? (b - a) >= 10 : (b - a) >= 3;
+      return (b - a) >= 10;
+    }
+
+    function renderLangBadge(key, val, l) {
+      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
+      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
+      if (key === 'real') return `<span class="score-badge real">${val}</span>`;
+      if (key === 'mock' && l.enrolled && isLangBelow(l.exam, l.skill, val, l.exp)) {
+        return `<span class="score-badge warn" title="低于期望 ${l.exp}">${val}</span>`;
+      }
+      return `<span class="score-badge">${val}</span>`;
+    }
+
+    function renderBadge(key, val, c) {
+      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
+      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
+      if (key === 'real') return `<span class="score-badge real">${val}</span>`;
+      if ((key === 'mock' || key === 'eval') && c.enrolled && isLower(val, c.exp)) {
+        return `<span class="score-badge warn" title="低于期望成绩 ${c.exp}">${val}</span>`;
+      }
+      if (key === 'eval') return `<span class="score-badge eval">${val}</span>`;
+      return `<span class="score-badge">${val}</span>`;
+    }
+
+    function filterStudents() {
+      const { system, board, subject, enroll } = state.filters;
+      const kw = subject.trim().toLowerCase();
+      return STUDENTS.filter(stu => {
+        const matchSubj = stu.subjects.some(c => {
+          if (system && c.system !== system) return false;
+          if (board && c.board !== board) return false;
+          if (kw && !`${c.system} ${c.board} ${c.subject}`.toLowerCase().includes(kw)) return false;
+          return true;
+        });
+        if (!matchSubj) return false;
+        if (enroll === 'enrolled' && !stu.subjects.some(c => c.enrolled)) return false;
+        if (enroll === 'has-unpaid' && !stu.subjects.some(c => !c.enrolled)) return false;
+        if (state.mode === 'risk' && !stu.subjects.some(isRiskCourse)) return false;
+        return true;
+      });
+    }
+
+    function getRoleColsMeta() {
+      return state.role === 'planner' ? PLANNER_COLS : MANAGER_COLS;
+    }
+
+    function getRoleColsState() {
+      return state.role === 'planner' ? state.plannerCols : state.managerCols;
+    }
+
+    function renderCell(colKey, stu, subCols, gridTpl) {
+      switch (colKey) {
+        case 'code': return `<td class="nowrap">${stu.code}</td>`;
+        case 'vip': return `<td><span class="vip-tag ${stu.vip === '普通会员' ? 'normal' : ''}">${stu.vip}</span></td>`;
+        case 'systemSummary': return `<td class="nowrap">${stu.systemSummary}</td>`;
+        case 'school': return `<td class="nowrap">${stu.school}</td>`;
+        case 'grade': return `<td class="nowrap">${stu.grade} 年级</td>`;
+        case 'entryYear': return `<td class="nowrap">${stu.entryYear}</td>`;
+        case 'headTeacher': return `<td class="nowrap">${stu.headTeacher}</td>`;
+        case 'advisor': return `<td class="nowrap">${stu.advisor}</td>`;
+        case 'planner': return `<td class="nowrap">${stu.planner}</td>`;
+        case 'enrolledSubjectsTxt': return `<td class="nowrap">${stu.enrolledSubjectsTxt}</td>`;
+        case 'subjUnscheduledHrs': return `<td class="num-val">${stu.subjUnscheduledHrs}</td>`;
+        case 'subjLastMonth': return `<td class="nowrap">${stu.subjLastMonth}</td>`;
+        case 'enrolledLangTxt': return `<td class="nowrap">${stu.enrolledLangTxt}</td>`;
+        case 'langUnscheduledHrs': return `<td class="num-val">${stu.langUnscheduledHrs}</td>`;
+        case 'langLastMonth': return `<td class="nowrap">${stu.langLastMonth}</td>`;
+        case 'hasPlan': return `<td class="nowrap">${stu.hasPlan}</td>`;
+        case 'totalUnscheduledHrs': return `<td class="num-val">${stu.totalUnscheduledHrs}</td>`;
+        case 'churnTag': return `<td><span class="bi-tag ${stu.churnRisk ? 'risk' : ''}">${stu.churnTag}</span></td>`;
+        case 'lastEndDate': return `<td class="nowrap">${stu.lastEndDate}</td>`;
+        case 'monthlyFollow': return `<td class="nowrap">${stu.monthlyFollow}</td>`;
+        case 'target': return `<td><div class="target-text">${stu.target}</div></td>`;
+        case 'progress': return `<td class="nowrap">${stu.progress} 项</td>`;
+        case 'order': return `<td class="nowrap">${stu.order}</td>`;
+        case 'lang': {
+          const langCols = getActiveLangCols();
+          const langTpl = getLangGridTemplate(langCols);
+          const enrolledL = stu.languages.filter(l => l.enrolled);
+          const unpaidL = stu.languages.filter(l => !l.enrolled);
+          const expandUnpaidL = state.mode === 'all' || !!state.expandedUnpaidLang[stu.id] || enrolledL.length === 0;
+
+          let rowsL = [];
+          let unpaidBarL = '';
+          if (state.mode === 'risk') {
+            rowsL = enrolledL.filter(l => l.mock === '待测' || isLangBelow(l.exam, l.skill, l.mock, l.exp));
+          } else {
+            rowsL = [...enrolledL];
+            if (unpaidL.length > 0) {
+              if (expandUnpaidL) {
+                rowsL = [...enrolledL, ...unpaidL];
+              } else {
+                const namesL = unpaidL.map(u => u.real !== '-' ? `${u.exam}·${u.skill}（实考 ${u.real}）` : `${u.exam}·${u.skill}`).join('、');
+                unpaidBarL = `
+                  <div class="unpaid-summary">
+                    <span>未报课单项（${unpaidL.length}）：${namesL}</span>
+                    <button type="button" class="link-btn" data-toggle-unpaid-lang="${stu.id}">展开行</button>
+                  </div>
+                `;
+              }
+            }
+          }
+
+          const rowsHtmlL = rowsL.length ? rowsL.map(l => `
+            <div class="course-grid ${l.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${langTpl};">
+              <div class="course-name-box">
+                <span class="tag-state ${l.enrolled ? '' : 'unpaid'}">${l.enrolled ? '在读' : '未报课'}</span>
+                <span class="course-label" title="${l.exam} · ${l.skill}">${l.exam} · ${l.skill}</span>
+              </div>
+              ${langCols.map(lc => `<div class="score-cell">${renderLangBadge(lc.key, l[lc.key], l)}</div>`).join('')}
+            </div>
+          `).join('') : '<div class="unpaid-summary"><span>当前无预警语培在读</span></div>';
+
+          const unpaidPillL = unpaidL.length > 0 && enrolledL.length > 0 && state.mode !== 'risk' ? `
+            <button type="button" class="stat-pill clickable ${expandUnpaidL ? 'active' : ''}" data-toggle-unpaid-lang="${stu.id}">
+              未报课 ${unpaidL.length} 项
+            </button>
+          ` : '';
+
+          return `
+            <td>
+              <div class="cell-subhead" style="grid-template-columns:${langTpl};">
+                <span>考试 · 单项科目</span>
+                ${langCols.map(lc => `<span class="c-num" title="来源：${lc.source}">${lc.label}</span>`).join('')}
+              </div>
+              <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
+              <div class="cell-foot">
+                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起未报课</button>` : ''}
+                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
+              </div>
+            </td>
+          `;
+        }
+        case 'comp': {
+          const compCols = getActiveCompCols();
+          const compTpl = getCompGridTemplate(compCols);
+          const listC = stu.competitions || [];
+          const enrolledC = listC.filter(cp => cp.enrolled);
+          const unpaidC = listC.filter(cp => !cp.enrolled);
+          const pendingCnt = listC.filter(cp => !cp.score && !cp.uncollected && (!cp.award || cp.award === '-')).length;
+          const isExpC = state.mode === 'all' || !!state.expandedComp[stu.id] || enrolledC.length === 0;
+
+          let visibleC = [];
+          let moreBarC = '';
+          if (state.mode === 'risk') {
+            visibleC = enrolledC.filter(cp => cp.mock === '待测' || (!cp.score && !cp.uncollected && (!cp.award || cp.award === '-')));
+          } else {
+            visibleC = [...enrolledC];
+            if (unpaidC.length > 0) {
+              if (isExpC) {
+                visibleC = [...enrolledC, ...unpaidC];
+              } else {
+                const namesC = unpaidC.map(u => u.award && u.award !== '-' ? `${u.name}（${u.award}）` : u.name).join('、');
+                moreBarC = `
+                  <div class="unpaid-summary">
+                    <span>未报课项目（${unpaidC.length}）：${namesC}</span>
+                    <button type="button" class="link-btn" data-toggle-comp="${stu.id}">展开行</button>
+                  </div>
+                `;
+              }
+            }
+          }
+
+          const rowsHtmlC = visibleC.length ? visibleC.map(cp => `
+            <div class="course-grid ${cp.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${compTpl};">
+              <div class="course-name-box">
+                <span class="tag-state ${cp.enrolled ? '' : 'unpaid'}">${cp.enrolled ? '在读' : '未报课'}</span>
+                <span class="comp-month">${cp.month}</span>
+                <span class="course-label" title="${cp.month} · ${cp.name}">${cp.name}</span>
+              </div>
+              ${compCols.map(cc => `<div class="score-cell">${renderCompCellBadge(cc.key, cp)}</div>`).join('')}
+            </div>
+          `).join('') : '<div class="unpaid-summary"><span>当前无预警竞赛在读</span></div>';
+
+          const unpaidPillC = unpaidC.length > 0 && enrolledC.length > 0 && state.mode !== 'risk' ? `
+            <button type="button" class="stat-pill clickable ${isExpC ? 'active' : ''}" data-toggle-comp="${stu.id}">
+              未报课 ${unpaidC.length}
+            </button>
+          ` : '';
+
+          return `
+            <td>
+              <div class="cell-subhead" style="grid-template-columns:${compTpl};">
+                <span>参与月份 · 项目名称</span>
+                ${compCols.map(cc => `<span class="c-num" title="来源：${cc.source}">${cc.label}</span>`).join('')}
+              </div>
+              <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
+              <div class="cell-foot">
+                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起未报课</button>` : ''}
+                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
+              </div>
+            </td>
+          `;
+        }
+        case 'subjectMatrix': {
+          const enrolled = stu.subjects.filter(c => c.enrolled);
+          const unpaid = stu.subjects.filter(c => !c.enrolled);
+          const expandUnpaid = state.mode === 'all' || !!state.expandedUnpaid[stu.id];
+          let rowsToRender = [];
+          let unpaidBar = '';
+
+          if (state.mode === 'risk') {
+            rowsToRender = enrolled.filter(isRiskCourse);
+          } else {
+            rowsToRender = [...enrolled];
+            if (unpaid.length > 0) {
+              if (expandUnpaid) {
+                rowsToRender = [...enrolled, ...unpaid];
+              } else {
+                const names = unpaid.map(u => {
+                  const realTxt = u.real !== '-' ? `（实考 ${u.real}）` : '';
+                  return `${u.system}·${u.subject}${realTxt}`;
+                }).join('、');
+                unpaidBar = `
+                  <div class="unpaid-summary">
+                    <span>未报课选课（${unpaid.length}）：${names}</span>
+                    <button type="button" class="link-btn" data-toggle-unpaid="${stu.id}">展开行</button>
+                  </div>
+                `;
+              }
+            }
+          }
+
+          const courseRowsHtml = rowsToRender.map(c => `
+            <div class="course-grid ${c.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${gridTpl};">
+              <div class="course-name-box">
+                <span class="tag-state ${c.enrolled ? '' : 'unpaid'}">${c.enrolled ? '在读' : '未报课'}</span>
+                <span class="course-label" title="${c.system} · ${c.board} · ${c.subject}">${c.system} · ${c.board} · ${c.subject}</span>
+              </div>
+              ${subCols.map(sc => `<div class="score-cell">${renderBadge(sc.key, c[sc.key], c)}</div>`).join('')}
+            </div>
+          `).join('');
+
+          const unpaidPill = unpaid.length > 0 && state.mode !== 'risk' ? `
+            <button type="button" class="stat-pill clickable ${expandUnpaid ? 'active' : ''}" data-toggle-unpaid="${stu.id}">
+              未报课 ${unpaid.length} 科
+            </button>
+          ` : '';
+
+          return `
+            <td>
+              <div class="cell-subhead" style="grid-template-columns:${gridTpl};">
+                <span>体系 · 考试局 · 科目</span>
+                ${subCols.map(sc => `<span class="c-num" title="来源：${sc.source}">${sc.label}</span>`).join('')}
+              </div>
+              <div class="course-stack">${courseRowsHtml}${unpaidBar}</div>
+              <div class="cell-foot">
+                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起未报课</button>` : ''}
+                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
+              </div>
+            </td>
+          `;
+        }
+        default: return '<td>-</td>';
+      }
+    }
+
+    function renderTable() {
+      const subCols = getActiveSubCols();
+      const gridTpl = getGridTemplate(subCols);
+      const roleMeta = getRoleColsMeta();
+      const roleState = getRoleColsState();
+      const activeCols = roleMeta.filter(c => roleState[c.key]);
+
+      const totalColCount = activeCols.length + 2; // + 学生姓名 + 操作
+      document.getElementById('col-count-badge').textContent = `当前展示 ${totalColCount} 列（已合并原选课 + 学科成绩）`;
+
+      const headCells = activeCols.map(c => {
+        if (c.key === 'subjectMatrix') {
+          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.length * 44}px;">学科选课与成绩</th>`;
+        }
+        if (c.key === 'lang') {
+          const langCols = getActiveLangCols();
+          return `<th style="min-width:${142 + langCols.length * 46}px;">语培科目与成绩</th>`;
+        }
+        if (c.key === 'comp') {
+          const compCols = getActiveCompCols();
+          const wMap = { start: 52, mock: 54, exp: 62, eval: 62, real: 108 };
+          const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
+          return `<th style="min-width:${minW}px;">竞赛背提与成绩</th>`;
+        }
+        return `<th>${c.label}</th>`;
+      }).join('');
+
+      document.getElementById('table-head').innerHTML = `
+        <tr>
+          <th class="sticky-left" style="min-width:104px;">学生姓名</th>
+          ${headCells}
+          <th class="sticky-right" style="min-width:92px;">操作</th>
+        </tr>
+      `;
+
+      const list = filterStudents();
+      document.getElementById('row-count').textContent = `共 ${list.length} 位学生 · 左右滑动查看全部 ${totalColCount} 列`;
+
+      if (!list.length) {
+        document.getElementById('table-body').innerHTML = `
+          <tr>
+            <td colspan="${totalColCount}" style="text-align:center;padding:36px;color:var(--text-3);">
+              没有符合当前筛选条件的学生记录
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      document.getElementById('table-body').innerHTML = list.map(stu => `
+        <tr>
+          <td class="sticky-left"><div class="stu-name">${stu.name}</div></td>
+          ${activeCols.map(c => renderCell(c.key, stu, subCols, gridTpl)).join('')}
+          <td class="sticky-right">
+            <button type="button" class="btn btn-sm" data-plan="${stu.name}">服务计划</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('[data-toggle-unpaid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleUnpaid;
+          state.expandedUnpaid[id] = !state.expandedUnpaid[id];
+          document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+        });
+      });
+      document.querySelectorAll('[data-toggle-unpaid-lang]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleUnpaidLang;
+          state.expandedUnpaidLang[id] = !state.expandedUnpaidLang[id];
+          renderTable();
+        });
+      });
+      document.querySelectorAll('[data-toggle-langsub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.toggleLangsub;
+          state.expandedLangSub[k] = !state.expandedLangSub[k];
+          renderTable();
+        });
+      });
+      document.querySelectorAll('[data-toggle-comp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleComp;
+          state.expandedComp[id] = !state.expandedComp[id];
+          renderTable();
+        });
+      });
+      document.querySelectorAll('[data-open-drawer]').forEach(btn => {
+        btn.addEventListener('click', () => openDrawer(btn.dataset.openDrawer));
+      });
+      document.querySelectorAll('[data-plan]').forEach(btn => {
+        btn.addEventListener('click', () => showToast(`已打开 ${btn.dataset.plan} 的服务计划`));
+      });
+    }
+
+    function openDrawer(stuId) {
+      const stu = STUDENTS.find(s => s.id === stuId);
+      if (!stu) return;
+      document.getElementById('drawer-title').textContent = `${stu.name}（${stu.code}）· 选课与全量成绩明细`;
+
+      const enrolledRows = stu.subjects.filter(c => c.enrolled);
+      const unpaidRows = stu.subjects.filter(c => !c.enrolled);
+
+      const renderSubRows = rows => rows.map(c => `
+        <tr>
+          <td>${c.system} · ${c.board} · ${c.subject}</td>
+          <td>${c.start}</td>
+          <td>${c.mock}</td>
+          <td>${c.exp}</td>
+          <td>${c.eval}</td>
+          <td>${c.real}</td>
+          <td style="color:var(--text-3);">${c.daily}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="drawer-section">
+          <div class="drawer-sec-title">
+            <span>一、学科选课与成绩（ERP 在读 · ${enrolledRows.length} 科）</span>
+            <span style="font-size:11px;font-weight:400;color:var(--text-3);">取自前测 / 模考报告 / 实考记录</span>
+          </div>
+          <table class="detail-tbl">
+            <thead>
+              <tr>
+                <th>体系 · 考试局 · 科目</th>
+                <th>起始</th>
+                <th>模考</th>
+                <th>期望</th>
+                <th>评估</th>
+                <th>实考</th>
+                <th>日常(非唯寻)</th>
+              </tr>
+            </thead>
+            <tbody>${renderSubRows(enrolledRows)}</tbody>
+          </table>
+        </div>
+
+        ${unpaidRows.length ? `
+          <div class="drawer-section">
+            <div class="drawer-sec-title">
+              <span>二、校内选课（ERP 未报课 · ${unpaidRows.length} 科）</span>
+              <span style="font-size:11px;font-weight:400;color:var(--text-3);">仅展示已有实考 / 期望 / 校内日常</span>
+            </div>
+            <table class="detail-tbl">
+              <thead>
+                <tr>
+                  <th>体系 · 考试局 · 科目</th>
+                  <th>起始</th>
+                  <th>模考</th>
+                  <th>期望</th>
+                  <th>评估</th>
+                  <th>实考</th>
+                  <th>日常(非唯寻)</th>
+                </tr>
+              </thead>
+              <tbody>${renderSubRows(unpaidRows)}</tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        <div class="drawer-section">
+          <div class="drawer-sec-title">
+            <span>三、语培科目与成绩明细（按单项维度，无老师评估）</span>
+          </div>
+          <table class="detail-tbl">
+            <thead>
+              <tr>
+                <th>考试 · 单项科目</th>
+                <th>ERP状态</th>
+                <th>起始</th>
+                <th>模考</th>
+                <th>期望</th>
+                <th>实考</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stu.languages.map(l => `
+                <tr>
+                  <td>${l.exam} · ${l.skill}</td>
+                  <td>${l.enrolled ? 'ERP在读' : '未报课'}</td>
+                  <td>${l.start}</td>
+                  <td>${l.mock}</td>
+                  <td>${l.exp}</td>
+                  <td>${l.real}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-sec-title">
+            <span>四、竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
+          </div>
+          <table class="detail-tbl">
+            <thead>
+              <tr>
+                <th>参与月份 · 项目名称</th>
+                <th>ERP</th>
+                <th>起始</th>
+                <th>模考</th>
+                <th>期望</th>
+                <th>评估</th>
+                <th>实考（奖项 / 成绩）</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stu.competitions.map(cp => `
+                <tr>
+                  <td>${cp.month} · ${cp.name}</td>
+                  <td>${cp.enrolled ? '在读' : '未报课'}</td>
+                  <td>${cp.start}</td>
+                  <td>${cp.mock}</td>
+                  <td>${cp.exp}</td>
+                  <td>${cp.eval}</td>
+                  <td>${cp.award !== '-' ? cp.award : ''}${cp.award !== '-' && (cp.score || cp.uncollected) ? ' · ' : ''}${cp.score ? cp.score : (cp.uncollected ? '未采到分' : (cp.award === '-' ? '待采分' : ''))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-sec-title">
+            <span>五、申请预估分 &amp; 达con成绩</span>
+            <span class="stat-pill">当前数据源：暂无</span>
+          </div>
+          <div style="padding:10px 12px;background:var(--bg-subtle);border-radius:6px;font-size:12px;color:var(--text-3);">
+            按字段评审表，预估分（申请）与达con成绩暂未接入系统数据源，后续对接规划申请记录与 Offer 条件后将直接展示在此区。
+          </div>
+        </div>
+      `;
+
+      document.getElementById('overlay').classList.add('open');
+      document.getElementById('detail-drawer').classList.add('open');
+    }
+
+    function closeOverlays() {
+      document.getElementById('overlay').classList.remove('open');
+      document.getElementById('detail-drawer').classList.remove('open');
+      document.getElementById('config-modal').classList.remove('open');
+    }
+
+    function renderConfigModal() {
+      const roleMeta = getRoleColsMeta();
+      const roleState = getRoleColsState();
+      document.getElementById('cfg-modal-title').textContent = state.role === 'planner' ? '配置规划师列表展示字段' : '配置学管师列表展示字段';
+      document.getElementById('cfg-main-title').textContent = state.role === 'planner'
+        ? '规划师列表展示字段（完整覆盖原 Demo 全部列）'
+        : '学管师列表展示字段（完整覆盖原 Demo 全部 25 列）';
+
+      document.getElementById('cfg-subcols').innerHTML = SUBCOL_META.map(m => `
+        <label class="cfg-item">
+          <input type="checkbox" data-subcol="${m.key}" ${state.subCols[m.key] ? 'checked' : ''} />
+          <span>${m.label} <small style="color:var(--text-3);">(${m.source})</small></span>
+        </label>
+      `).join('');
+
+      document.getElementById('cfg-maincols').innerHTML = roleMeta.map(m => `
+        <label class="cfg-item ${m.locked ? 'disabled' : ''}">
+          <input type="checkbox" data-maincol="${m.key}" ${roleState[m.key] ? 'checked' : ''} ${m.locked ? 'disabled' : ''} />
+          <span>${m.label}</span>
+        </label>
+      `).join('');
+
+      document.querySelectorAll('[data-subcol]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.subCols[cb.dataset.subcol] = cb.checked;
+          document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+        });
+      });
+      document.getElementById('cfg-langcols').innerHTML = LANGCOL_META.map(m => `
+        <label class="cfg-item">
+          <input type="checkbox" data-langcol="${m.key}" ${state.langCols[m.key] ? 'checked' : ''} />
+          <span>${m.label} <small style="color:var(--text-3);">(${m.source})</small></span>
+        </label>
+      `).join('');
+      document.querySelectorAll('[data-langcol]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.langCols[cb.dataset.langcol] = cb.checked;
+          renderTable();
+        });
+      });
+      document.getElementById('cfg-compcols').innerHTML = COMPCOL_META.map(m => `
+        <label class="cfg-item">
+          <input type="checkbox" data-compcol="${m.key}" ${state.compCols[m.key] ? 'checked' : ''} />
+          <span>${m.label}</span>
+        </label>
+      `).join('');
+      document.querySelectorAll('[data-compcol]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.compCols[cb.dataset.compcol] = cb.checked;
+          renderTable();
+        });
+      });
+      document.querySelectorAll('[data-maincol]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          roleState[cb.dataset.maincol] = cb.checked;
+          document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+        });
+      });
+    }
+
+    // Event bindings
+    document.querySelectorAll('#role-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#role-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.role = btn.dataset.role;
+        document.getElementById('view-title').textContent = state.role === 'planner' ? '规划师 · 学生档案' : '学管师 · 学生档案';
+        document.getElementById('sub-tabs').style.display = state.role === 'planner' ? 'flex' : 'none';
+        document.getElementById('manager-scope').style.display = state.role === 'manager' ? 'inline-flex' : 'none';
+        document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+      });
+    });
+
+    document.querySelectorAll('#manager-scope .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#manager-scope .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        showToast(`已切换学管范围：${btn.textContent}`);
+      });
+    });
+
+    document.querySelectorAll('#sub-tabs .subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#sub-tabs .subtab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.subtab = btn.dataset.sub;
+        if (state.subtab !== 'overview') {
+          showToast(`已切换至「${btn.textContent}」（当前演示台账核心在总览视图）`);
+        }
+      });
+    });
+
+    document.getElementById('btn-toggle-filter').addEventListener('click', () => {
+      document.getElementById('filter-panel').classList.toggle('open');
+    });
+
+    document.getElementById('btn-clear-filter').addEventListener('click', () => {
+      state.filters = { system: '', board: '', subject: '', enroll: '' };
+      document.getElementById('f-system').value = '';
+      document.getElementById('f-board').value = '';
+      document.getElementById('f-subject').value = '';
+      document.getElementById('f-enroll').value = '';
+      document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+      showToast('已清空筛选条件');
+    });
+
+    ['f-system', 'f-board', 'f-enroll'].forEach(id => {
+      document.getElementById(id).addEventListener('change', e => {
+        const key = id.replace('f-', '');
+        state.filters[key] = e.target.value;
+        document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+      });
+    });
+    document.getElementById('f-subject').addEventListener('input', e => {
+      state.filters.subject = e.target.value;
+      document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+    });
+
+    document.getElementById('btn-config').addEventListener('click', () => {
+      renderConfigModal();
+      document.getElementById('overlay').classList.add('open');
+      document.getElementById('config-modal').classList.add('open');
+    });
+
+    document.getElementById('btn-reset-config').addEventListener('click', () => {
+      state.subCols = { start: true, mock: true, exp: true, eval: true, real: true };
+      state.langCols = { start: true, mock: true, exp: true, real: true };
+      state.compCols = { start: true, mock: true, exp: true, eval: true, real: true };
+      state.plannerCols = buildDefaultMap(PLANNER_COLS);
+      state.managerCols = buildDefaultMap(MANAGER_COLS);
+      renderConfigModal();
+      document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+      showToast('已恢复默认字段配置');
+    });
+
+    document.getElementById('btn-done-config').addEventListener('click', closeOverlays);
+    document.getElementById('btn-close-config').addEventListener('click', closeOverlays);
+    document.getElementById('btn-close-drawer').addEventListener('click', closeOverlays);
+    document.getElementById('overlay').addEventListener('click', closeOverlays);
+
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.nav !== 'ledger') {
+          showToast('当前 Demo 聚焦「学生台账」模块');
+        }
+      });
+    });
+
+    document.getElementById('btn-jump-subj').addEventListener('click', () => {
+      const box = document.querySelector('.table-scroll');
+      const th = document.getElementById('th-subject-matrix');
+      if (box && th) {
+        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
+      }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
