@@ -547,42 +547,11 @@
       font-size: 12px;
       font-variant-numeric: tabular-nums;
     }
-    .score-badge {
+    .score-value {
       display: inline-block;
-      min-width: 34px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
       color: var(--text-1);
       font-weight: 500;
-    }
-    .score-badge.eval {
-      background: var(--primary-bg);
-      border-color: var(--primary-border);
-      color: #0958d9;
-    }
-    .score-badge.real {
-      background: var(--success-bg);
-      border-color: var(--success-border);
-      color: var(--success);
-    }
-    .score-badge.warn {
-      background: var(--danger-bg);
-      border-color: var(--danger-border);
-      color: var(--danger);
-    }
-    .score-badge.todo {
-      background: var(--warn-bg);
-      border-color: var(--warn-border);
-      color: var(--warn);
-      font-size: 11px;
-    }
-    .score-badge.dash {
-      background: transparent;
-      border-color: transparent;
-      color: var(--text-3);
-      font-weight: 400;
+      white-space: nowrap;
     }
 
     .lang-sub-strip {
@@ -902,13 +871,13 @@
       min-width: 26px;
       min-height: 24px;
     }
-    .grade-value-button .score-badge { max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
-    .grade-value-button:hover .score-badge { box-shadow: inset 0 0 0 1px var(--primary); }
+    .grade-value-button .score-value { max-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+    .grade-value-button:hover .score-value { text-decoration: underline; }
     .grade-cell { display: inline-flex; align-items: center; gap: 4px; }
-    .grade-cell .score-badge { max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
+    .grade-cell .score-value { max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
     .grade-cell .link-btn { flex: none; }
-    .grade-cell .competition-result { max-width: 104px; }
-    .detail-tbl .grade-cell .competition-result { max-width: none; }
+    .grade-cell .competition-result .score-value { max-width: 104px; }
+    .detail-tbl .grade-cell .competition-result .score-value { max-width: none; }
     .academic-result { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
     .academic-result small { font-size: 10px; color: var(--text-2); }
     .daily-field { width: 335px; min-width: 335px; }
@@ -1163,11 +1132,9 @@
 
           <div class="legend-strip">
             <div class="legend-items">
-              <span>报课 = 微学云课程命中（缺模考标「待测」）</span>
-              <span>没报课 = 校内选课（不误报待测）</span>
-              <span>蓝底 = 唯寻老师评估</span>
+              <span>报课 = 微学云课程命中</span>
+              <span>没报课 = 校内选课</span>
               <span>学科实考 T+1，正式台账次日展示</span>
-              <span>红底 = 模考/评估低于期望成绩 ≥2 档</span>
             </div>
             <span>表格左侧固定「学生姓名」、右侧固定「操作」，可左右滑动核对全部原有字段</span>
           </div>
@@ -1623,7 +1590,7 @@
         if (hasScore(a.score) && hasScore(b.score) && Number(b.score) < Number(a.score)) return b;
         return a;
       }, null);
-      return lowest ? { score: lowest.grade || lowest.score, type: lowest.paper, period: latest } : null;
+      return lowest ? { score: scoreText(lowest.grade) || lowest.score, type: lowest.paper, period: latest } : null;
     }
 
     function hasRealGrade(group, course) {
@@ -1635,22 +1602,24 @@
       return hasScore(course.real);
     }
 
-    function renderCompCellBadge(key, course) {
-      if (key === 'real') {
-        const { result: cp } = bestCompetitionResult(course);
-        const hasAward = cp.award && cp.award !== '-';
-        if (hasAward || hasScore(cp.score)) {
-          const text = [hasAward ? cp.award : '', cp.score || (cp.uncollected ? '未采分' : '')].filter(Boolean).join(' · ');
-          return `<span class="score-badge real competition-result" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
-        }
-        if (cp.uncollected) return `<span class="score-badge dash" style="border:1px dashed #d9dde5;font-size:11px;padding:1px 4px;">未采到分</span>`;
-        return `<span class="score-badge todo">待采分</span>`;
+    function renderScoreValue(value) {
+      const text = escapeHtml(scoreText(value) || '--');
+      return `<span class="score-value" title="${text}">${text}</span>`;
+    }
+
+    function renderRealScore(group, course) {
+      if (group === 'subjects') {
+        const result = academicResult(course);
+        if (!result) return renderScoreValue('');
+        const title = escapeHtml([result.score, result.type, result.period].filter(Boolean).join(' · '));
+        return `<span class="academic-result" title="${title}">${renderScoreValue(result.score)}<small>${escapeHtml(result.type)}</small></span>`;
       }
-      const val = course[key];
-      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
-      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
-      if (key === 'eval') return `<span class="score-badge eval" style="font-size:11px;">${escapeHtml(val)}</span>`;
-      return `<span class="score-badge" style="font-size:11px;">${escapeHtml(val)}</span>`;
+      if (group === 'competitions') {
+        const { result } = bestCompetitionResult(course);
+        const text = [result.award, result.score].map(scoreText).filter(Boolean).join(' · ');
+        return `<span class="competition-result">${renderScoreValue(text)}</span>`;
+      }
+      return renderScoreValue(course.real);
     }
 
     function isLangBelow(examName, skillName, actual, target) {
@@ -1660,30 +1629,6 @@
       if (examName === '雅思') return (b - a) >= 1.0;
       if (examName === '托福') return skillName === '总分' ? (b - a) >= 10 : (b - a) >= 3;
       return (b - a) >= 10;
-    }
-
-    function renderLangBadge(key, val, l) {
-      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
-      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
-      if (key === 'real') return `<span class="score-badge real">${escapeHtml(val)}</span>`;
-      if (key === 'mock' && l.enrolled && isLangBelow(l.exam, l.skill, val, l.exp)) {
-        return `<span class="score-badge warn" title="低于期望成绩 ${escapeHtml(l.exp)}">${escapeHtml(val)}</span>`;
-      }
-      return `<span class="score-badge" title="${escapeHtml(val)}">${escapeHtml(val)}</span>`;
-    }
-
-    function renderBadge(key, val, c) {
-      if (key === 'real') {
-        const result = academicResult(c);
-        if (result) return `<span class="academic-result" title="${escapeHtml([result.score, result.type, result.period].filter(Boolean).join(' · '))}"><span class="score-badge real">${escapeHtml(result.score)}</span><small>${escapeHtml(result.type)}</small></span>`;
-      }
-      if (!val || val === '-') return `<span class="score-badge dash">-</span>`;
-      if (val === '待测') return `<span class="score-badge todo">待测</span>`;
-      if ((key === 'mock' || key === 'eval') && c.enrolled && isLower(val, c.exp)) {
-        return `<span class="score-badge warn" title="低于期望成绩 ${escapeHtml(c.exp)}">${escapeHtml(val)}</span>`;
-      }
-      if (key === 'eval') return `<span class="score-badge eval">${escapeHtml(val)}</span>`;
-      return `<span class="score-badge" title="${escapeHtml(val)}">${escapeHtml(val)}</span>`;
     }
 
     function filterStudents() {
@@ -1760,7 +1705,7 @@
               if (expandUnpaidL) {
                 rowsL = [...fixedRows, ...enrolledL, ...unpaidL];
               } else {
-                const namesL = unpaidL.map(u => u.real !== '-' ? `${u.exam}·${u.skill}（实考 ${escapeHtml(u.real)}）` : `${u.exam}·${u.skill}`).join('、');
+                const namesL = unpaidL.map(u => hasScore(u.real) ? `${u.exam}·${u.skill}（实考 ${escapeHtml(u.real)}）` : `${u.exam}·${u.skill}`).join('、');
                 unpaidBarL = `
                   <div class="unpaid-summary">
                     <span>没报课单项（${unpaidL.length}）：${namesL}</span>
@@ -2045,9 +1990,9 @@
         <tr>
           <td>${c.system} · ${c.board} · ${c.subject}</td>
           <td>${scoreCell(stu, 'subjects', c, 'start')}</td>
-          <td>${escapeHtml(c.mock)}</td>
+          <td>${renderScoreValue(c.mock)}</td>
           <td>${scoreCell(stu, 'subjects', c, 'exp')}</td>
-          <td>${escapeHtml(c.eval)}</td>
+          <td>${renderScoreValue(c.eval)}</td>
           <td>${scoreCell(stu, 'subjects', c, 'real')}</td>
         </tr>
       `).join('');
@@ -2122,7 +2067,7 @@
                   <td>${l.exam} · ${l.skill}</td>
                   <td>${l.skill === '总分' ? '—' : l.enrolled ? '报课' : '没报课'}</td>
                   <td>${scoreCell(stu, 'languages', l, 'start')}</td>
-                  <td>${l.mock}</td>
+                  <td>${renderScoreValue(l.mock)}</td>
                   <td>${scoreCell(stu, 'languages', l, 'exp')}</td>
                   <td>${scoreCell(stu, 'languages', l, 'real')}</td>
                 </tr>
@@ -2153,9 +2098,9 @@
                   <td>${cp.month} · ${cp.name}</td>
                   <td>${cp.enrolled ? '报课' : '没报课'}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'start')}</td>
-                  <td>${cp.mock}</td>
+                  <td>${renderScoreValue(cp.mock)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'exp')}</td>
-                  <td>${cp.eval}</td>
+                  <td>${renderScoreValue(cp.eval)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'real')}</td>
                 </tr>
               `).join('')}
@@ -2274,7 +2219,8 @@
     }
 
     function hasScore(value) {
-      return Boolean(value && value !== '-');
+      const text = String(value ?? '').trim();
+      return Boolean(text && !/^(?:[-—–]+|待测|待采分|未采分|未采到分|未录入|暂无|缺考)$/.test(text));
     }
 
     function courseName(group, course) {
@@ -2333,16 +2279,14 @@
     function scoreCell(student, group, course, field) {
       const id = gradeActionId(student, group, course);
       const name = escapeHtml(courseName(group, course));
-      const badge = group === 'subjects' ? renderBadge(field, course[field], course) :
-        group === 'languages' ? renderLangBadge(field, course[field], course) :
-        renderCompCellBadge(field, course);
+      const value = field === 'real' ? renderRealScore(group, course) : renderScoreValue(course[field]);
       if (field === 'start' || field === 'exp') {
         const label = field === 'start' ? '起始成绩' : '期望成绩';
-        return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label}">${badge}</button>`;
+        return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label}">${value}</button>`;
       }
-      if (field !== 'real') return badge;
+      if (field !== 'real') return value;
       const action = hasRealGrade(group, course) ? '编辑' : '新增';
-      return `<span class="grade-cell">${badge}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}">${action}</button></span>`;
+      return `<span class="grade-cell">${value}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}">${action}</button></span>`;
     }
 
     function sampleDailyRecord(course) {
@@ -2371,7 +2315,7 @@
             ${rows.map((row, index) => `<span class="daily-record-score">
               <span${index === 0 ? ` title="${context}"` : ''}>${escapeHtml(row.subject)}</span>
               ${row.format ? `<span class="daily-record-format">${escapeHtml(row.format)}</span>` : ''}
-              <span class="score-badge">${escapeHtml(row.value || '—')}</span>
+              ${renderScoreValue(row.value)}
             </span>`).join('')}
           </div>
           <div class="daily-record-actions">
@@ -2447,7 +2391,7 @@
     }
 
     function scoreText(value) {
-      return hasScore(value) ? value : '';
+      return hasScore(value) ? String(value).trim() : '';
     }
 
     function countedInput(name, label, value) {
