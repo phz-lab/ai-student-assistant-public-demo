@@ -1238,7 +1238,8 @@
           { system: 'IGCSE', board: 'CAIE', subject: '数学', enrolled: true, start: 'C', mock: 'B', exp: 'A', eval: 'C', real: '-', daily: '校内 A',
             dailyMeta: { grade: '11年级', date: '2026-12-08', category: '学科成绩', type: '校内模考' } },
           { system: 'A-Level', board: 'CAIE', subject: '数学', enrolled: true, start: 'B', mock: '待测', exp: 'A*', eval: 'A', real: '-', daily: '校内 A' },
-          { system: 'IGCSE', board: 'CAIE', subject: '物理', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: 'B', daily: '校内 B' },
+          { system: 'IGCSE', board: 'CAIE', subject: '物理', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-',
+            papers: [{ subject: '物理', paper: 'Paper 1', grade: 'C', date: '2026-10' }], daily: '校内 B' },
           { system: 'A-Level', board: 'CAIE', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 B+' }
         ],
         languages: [
@@ -1572,7 +1573,7 @@
     }
 
     function academicResult(course) {
-      if (hasScore(course.real)) return { score: course.real, type: course.realType || (course.system === 'A-Level' ? '科目成绩' : '总成绩') };
+      if (hasScore(course.real)) return { score: course.real, type: course.realType };
       const papers = (course.papers || []).filter(paper => hasScore(paper.grade) || hasScore(paper.score));
       const latest = papers.reduce((period, paper) => {
         const date = (paper.date || '').slice(0, 7);
@@ -1590,7 +1591,7 @@
         if (hasScore(a.score) && hasScore(b.score) && Number(b.score) < Number(a.score)) return b;
         return a;
       }, null);
-      return lowest ? { score: scoreText(lowest.grade) || lowest.score, type: lowest.paper, period: latest } : null;
+      return lowest ? { score: scoreText(lowest.grade) || lowest.score, paper: lowest.paper, period: latest } : null;
     }
 
     function hasRealGrade(group, course) {
@@ -1607,12 +1608,20 @@
       return `<span class="score-value" title="${text}">${text}</span>`;
     }
 
+    function academicScoreText(result) {
+      if (!result.paper) return result.score;
+      const code = result.paper.replace(/^paper\s+(?=\d)/i, 'P');
+      return `${result.score}(${code})`;
+    }
+
     function renderRealScore(group, course) {
       if (group === 'subjects') {
         const result = academicResult(course);
         if (!result) return renderScoreValue('');
-        const title = escapeHtml([result.score, result.type, result.period].filter(Boolean).join(' · '));
-        return `<span class="academic-result" title="${title}">${renderScoreValue(result.score)}<small>${escapeHtml(result.type)}</small></span>`;
+        const display = academicScoreText(result);
+        const title = escapeHtml([display, result.type, result.period].filter(Boolean).join(' · '));
+        const type = result.type ? `<small>${escapeHtml(result.type)}</small>` : '';
+        return `<span class="academic-result" title="${title}">${renderScoreValue(display)}${type}</span>`;
       }
       if (group === 'competitions') {
         const { result } = bestCompetitionResult(course);
@@ -1740,7 +1749,7 @@
               </div>
               <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
               <div class="cell-foot">
-                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起没报课</button>` : ''}
+                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -1801,7 +1810,7 @@
               </div>
               <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
               <div class="cell-foot">
-                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起没报课</button>` : ''}
+                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -1828,7 +1837,7 @@
               } else {
                 const names = unpaid.map(u => {
                   const result = academicResult(u);
-                  const realTxt = result ? `（实考 ${escapeHtml(result.score)} · ${escapeHtml(result.type)}）` : '';
+                  const realTxt = result ? `（实考 ${escapeHtml(academicScoreText(result))}${result.type ? ` · ${escapeHtml(result.type)}` : ''}）` : '';
                   return `${u.system}·${u.subject}${realTxt}`;
                 }).join('、');
                 unpaidBar = `
@@ -1865,7 +1874,7 @@
               </div>
               <div class="course-stack">${courseRowsHtml}${unpaidBar}</div>
               <div class="cell-foot">
-                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起没报课</button>` : ''}
+                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
