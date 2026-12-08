@@ -907,8 +907,17 @@
     .grade-cell { display: inline-flex; align-items: center; gap: 4px; }
     .grade-cell .score-badge { max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
     .grade-cell .link-btn { flex: none; }
+    .daily-field { width: 330px; min-width: 330px; }
+    .daily-field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 132px;
+      align-items: center;
+      gap: 8px;
+      min-height: 25px;
+    }
     #drawer-body .drawer-section { overflow-x: auto; }
     #drawer-body .detail-tbl { min-width: 565px; }
+    #drawer-body .daily-detail .detail-tbl { min-width: 0; }
     .grade-dialog {
       width: min(680px, calc(100% - 24px));
       max-width: 100%;
@@ -1125,7 +1134,7 @@
       <button type="button" class="btn btn-sm" id="btn-close-config">关闭</button>
     </div>
     <div class="modal-body">
-      <div class="cfg-group-title">学科矩阵列内显示的成绩口径（6 项）</div>
+      <div class="cfg-group-title">学科矩阵列内显示的成绩口径（5 项）</div>
       <div class="cfg-grid" id="cfg-subcols"></div>
 
       <div class="cfg-group-title">语培矩阵列内显示的成绩口径（当前可用 4 项，无老师评估）</div>
@@ -1344,8 +1353,7 @@
       { key: 'mock', label: '模考成绩', source: '模考报告-当前等第' },
       { key: 'exp', label: '目标成绩', source: '成绩信息-目标成绩' },
       { key: 'eval', label: '评估', source: '模考报告-预估大考成绩' },
-      { key: 'real', label: '实考成绩', source: '考试相关-实考成绩' },
-      { key: 'daily', label: '日常成绩', source: '日常成绩记录' }
+      { key: 'real', label: '实考成绩', source: '考试相关-实考成绩' }
     ];
 
     const LANGCOL_META = [
@@ -1373,6 +1381,7 @@
       { key: 'entryYear', label: '入学年份', defaultOn: true },
       { key: 'target', label: '申请目标', defaultOn: true },
       { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
+      { key: 'dailyGrades', label: '日常成绩', defaultOn: true },
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'progress', label: '申请进展', defaultOn: true },
@@ -1401,6 +1410,7 @@
       { key: 'lastEndDate', label: '最后结课日期', defaultOn: true },
       { key: 'target', label: '地区 / 目标', defaultOn: true },
       { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
+      { key: 'dailyGrades', label: '日常成绩', defaultOn: true },
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'monthlyFollow', label: '当月跟进', defaultOn: true }
@@ -1421,7 +1431,7 @@
       expandedLangSub: {},
       expandedComp: {},
       filters: { system: '', board: '', subject: '', enroll: '' },
-      subCols: { start: true, mock: true, exp: true, eval: true, real: true, daily: true },
+      subCols: { start: true, mock: true, exp: true, eval: true, real: true },
       langCols: { start: true, mock: true, exp: true, real: true },
       compCols: { start: true, mock: true, exp: true, eval: true, real: true },
       plannerCols: buildDefaultMap(PLANNER_COLS),
@@ -1454,7 +1464,7 @@
     }
 
     function getGridTemplate(subCols) {
-      return `minmax(205px, 1fr) ${subCols.map(c => ({ real: '100px', daily: '138px' })[c.key] || '62px').join(' ')}`;
+      return `minmax(205px, 1fr) ${subCols.map(c => c.key === 'real' ? '100px' : '62px').join(' ')}`;
     }
 
     function getActiveLangCols() {
@@ -1693,6 +1703,16 @@
             </td>
           `;
         }
+        case 'dailyGrades': {
+          const rows = stu.subjects.map(course => {
+            const label = escapeHtml([course.system, course.board, course.subject].join(' · '));
+            return `<div class="daily-field-row">
+              <span class="course-label" title="${label}">${label}</span>
+              ${scoreCell(stu, 'subjects', course, 'daily')}
+            </div>`;
+          }).join('');
+          return `<td class="daily-field"><div class="course-stack">${rows || '—'}</div></td>`;
+        }
         case 'subjectMatrix': {
           const enrolled = stu.subjects.filter(c => c.enrolled);
           const unpaid = stu.subjects.filter(c => !c.enrolled);
@@ -1768,7 +1788,7 @@
 
       const headCells = activeCols.map(c => {
         if (c.key === 'subjectMatrix') {
-          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.reduce((width, col) => width + (({ real: 100, daily: 138 })[col.key] || 62), 0)}px;">学科选课与成绩</th>`;
+          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">学科选课与成绩</th>`;
         }
         if (c.key === 'lang') {
           const langCols = getActiveLangCols();
@@ -1875,7 +1895,6 @@
           <td>${scoreCell(stu, 'subjects', c, 'exp')}</td>
           <td>${escapeHtml(c.eval)}</td>
           <td>${scoreCell(stu, 'subjects', c, 'real')}</td>
-          <td>${scoreCell(stu, 'subjects', c, 'daily')}</td>
         </tr>
       `).join('');
 
@@ -1894,7 +1913,6 @@
                 <th>目标成绩</th>
                 <th>评估</th>
                 <th>实考成绩</th>
-                <th>日常成绩</th>
               </tr>
             </thead>
             <tbody>${renderSubRows(enrolledRows)}</tbody>
@@ -1915,7 +1933,6 @@
                   <th>目标成绩</th>
                   <th>评估</th>
                   <th>实考成绩</th>
-                  <th>日常成绩</th>
                 </tr>
               </thead>
               <tbody>${renderSubRows(unpaidRows)}</tbody>
@@ -1923,9 +1940,26 @@
           </div>
         ` : ''}
 
+        <div class="drawer-section daily-detail">
+          <div class="drawer-sec-title">
+            <span>三、日常成绩</span>
+          </div>
+          <table class="detail-tbl">
+            <thead><tr><th>体系 · 考试局 · 科目</th><th>日常成绩</th></tr></thead>
+            <tbody>
+              ${[...enrolledRows, ...unpaidRows].map(course => `
+                <tr>
+                  <td>${escapeHtml([course.system, course.board, course.subject].join(' · '))}</td>
+                  <td>${scoreCell(stu, 'subjects', course, 'daily')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>三、语培科目与成绩明细（按单项维度，无老师评估）</span>
+            <span>四、语培科目与成绩明细（按单项维度，无老师评估）</span>
           </div>
           <table class="detail-tbl">
             <thead>
@@ -1955,7 +1989,7 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>四、竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
+            <span>五、竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
           </div>
           <table class="detail-tbl">
             <thead>
@@ -1987,7 +2021,7 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>五、申请预估分 &amp; 达con成绩</span>
+            <span>六、申请预估分 &amp; 达con成绩</span>
             <span class="stat-pill">当前数据源：暂无</span>
           </div>
           <div style="padding:10px 12px;background:var(--bg-subtle);border-radius:6px;font-size:12px;color:var(--text-3);">
@@ -2595,7 +2629,7 @@
     });
 
     document.getElementById('btn-reset-config').addEventListener('click', () => {
-      state.subCols = { start: true, mock: true, exp: true, eval: true, real: true, daily: true };
+      state.subCols = { start: true, mock: true, exp: true, eval: true, real: true };
       state.langCols = { start: true, mock: true, exp: true, real: true };
       state.compCols = { start: true, mock: true, exp: true, eval: true, real: true };
       state.plannerCols = buildDefaultMap(PLANNER_COLS);
