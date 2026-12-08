@@ -2486,7 +2486,9 @@
           `<option value="${index}" ${index === indexToEdit ? 'selected' : ''}>${escapeHtml(record.date || '原有记录')} · ${escapeHtml(record.type || record.rows[0].value)}${index === latest ? '（台账展示）' : ''}</option>`).join('')}</select>`, false, true) : '';
       const grade = previous.grade || `${student.grade}年级`;
       let nextRow = 0;
+      const sameNameCourses = student[group].filter(item => item.subject === course.subject);
       const form = showGradeForm(adding ? '新增日常成绩' : '编辑日常成绩', true, `
+        ${sameNameCourses.length > 1 ? gradeContext(student, group, course) : ''}
         <div class="grade-grid two daily-form">
           ${recordPicker}
           ${gradeField('年级', gradeSelect('grade', grade, Array.from({ length: 13 }, (_, index) => `${index + 1}年级`)), true)}
