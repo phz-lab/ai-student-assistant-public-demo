@@ -911,17 +911,24 @@
     .detail-tbl .grade-cell .competition-result { max-width: none; }
     .academic-result { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
     .academic-result small { font-size: 10px; color: var(--text-2); }
-    .daily-field { width: 240px; min-width: 240px; }
-    .daily-field-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 132px;
-      align-items: center;
-      gap: 8px;
-      min-height: 25px;
+    .daily-field { width: 335px; min-width: 335px; }
+    .daily-record { padding: 7px 0; }
+    .daily-record + .daily-record { border-top: 1px solid var(--border-light); }
+    .daily-record-meta {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px 10px; margin: 0 0 5px; font-size: 11px;
     }
+    .daily-record-meta div { display: flex; gap: 5px; flex-wrap: wrap; }
+    .daily-record-meta dt { color: var(--text-2); }
+    .daily-record-meta dd { margin: 0; color: var(--text-1); }
+    .daily-record-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap; }
+    .daily-record-results { display: flex; gap: 4px 10px; flex-wrap: wrap; }
+    .daily-record-score { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+    .daily-record-format { font-size: 11px; color: var(--text-2); }
+    .daily-record-actions { display: flex; gap: 8px; flex-shrink: 0; }
     #drawer-body .drawer-section { overflow-x: auto; }
     #drawer-body .detail-tbl { min-width: 565px; }
-    #drawer-body .daily-detail .detail-tbl { min-width: 0; }
+    .daily-detail .daily-record { padding-inline: 5px; }
     .grade-dialog {
       width: min(680px, calc(100% - 24px));
       max-width: 100%;
@@ -1261,7 +1268,8 @@
         lastEndDate: '2027-05-30',
         monthlyFollow: '已完成本月复盘',
         subjects: [
-          { system: 'IGCSE', board: 'CAIE', subject: '数学', enrolled: true, start: 'C', mock: 'B', exp: 'A', eval: 'C', real: '-', daily: '校内 A' },
+          { system: 'IGCSE', board: 'CAIE', subject: '数学', enrolled: true, start: 'C', mock: 'B', exp: 'A', eval: 'C', real: '-', daily: '校内 A',
+            dailyMeta: { grade: '11年级', date: '2026-12-08', category: '学科成绩', type: '校内模考' } },
           { system: 'A-Level', board: 'CAIE', subject: '数学', enrolled: true, start: 'B', mock: '待测', exp: 'A*', eval: 'A', real: '-', daily: '校内 A' },
           { system: 'IGCSE', board: 'CAIE', subject: '物理', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: 'B', daily: '校内 B' },
           { system: 'A-Level', board: 'CAIE', subject: '经济', enrolled: false, start: '-', mock: '-', exp: 'A', eval: '-', real: '-', daily: '校内 B+' }
@@ -1855,14 +1863,8 @@
           `;
         }
         case 'dailyGrades': {
-          const rows = stu.subjects.map(course => {
-            const label = escapeHtml([course.system, course.board, course.subject].join(' · '));
-            return `<div class="daily-field-row">
-              <span class="course-label" title="${label}">${escapeHtml(course.subject)}</span>
-              ${scoreCell(stu, 'subjects', course, 'daily')}
-            </div>`;
-          }).join('');
-          return `<td class="daily-field"><div class="course-stack">${rows || '—'}</div></td>`;
+          const records = stu.subjects.map(course => renderDailyRecord(stu, course)).join('');
+          return `<td class="daily-field">${records || '—'}</td>`;
         }
         case 'subjectMatrix': {
           const enrolled = stu.subjects.filter(c => c.enrolled);
@@ -2096,17 +2098,7 @@
           <div class="drawer-sec-title">
             <span>三、日常成绩</span>
           </div>
-          <table class="detail-tbl">
-            <thead><tr><th>科目</th><th>日常成绩</th></tr></thead>
-            <tbody>
-              ${[...enrolledRows, ...unpaidRows].map(course => `
-                <tr>
-                  <td title="${escapeHtml([course.system, course.board, course.subject].join(' · '))}">${escapeHtml(course.subject)}</td>
-                  <td>${scoreCell(stu, 'subjects', course, 'daily')}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+          ${[...enrolledRows, ...unpaidRows].map(course => renderDailyRecord(stu, course)).join('')}
         </div>` : ''}
 
         <div class="drawer-section">
@@ -2348,15 +2340,46 @@
         const label = field === 'start' ? '起始成绩' : '期望成绩';
         return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label}">${badge}</button>`;
       }
-      if (field !== 'real' && field !== 'daily') return badge;
-      const existing = field === 'real' ? hasRealGrade(group, course) : hasScore(course[field]);
-      const action = existing ? '编辑' : '新增';
-      const label = field === 'daily' ? '日常成绩' : '实考成绩';
-      const value = field === 'daily' ? `<span class="score-badge" title="${escapeHtml(course.daily)}">${escapeHtml(course.daily || '-')}</span>` : badge;
-      const addDaily = field === 'daily' && existing
-        ? `<button type="button" class="link-btn grade-action" data-grade-action="${id}:daily-add" aria-label="新增日常成绩 · ${name}">新增</button>`
-        : '';
-      return `<span class="grade-cell">${value}${addDaily}<button type="button" class="link-btn grade-action" data-grade-action="${id}:${field}" aria-label="${action}${label} · ${name}">${action}</button></span>`;
+      if (field !== 'real') return badge;
+      const action = hasRealGrade(group, course) ? '编辑' : '新增';
+      return `<span class="grade-cell">${badge}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}">${action}</button></span>`;
+    }
+
+    function sampleDailyRecord(course) {
+      const value = scoreText(course.daily).replace(/^校内\s*/, '');
+      if (!value) return null;
+      return { ...course.dailyMeta, rows: [{ subject: course.subject, value, format: '等第' }] };
+    }
+
+    function renderDailyRecord(student, course) {
+      const id = gradeActionId(student, 'subjects', course);
+      const record = gradeEdits[id]?.daily || sampleDailyRecord(course);
+      const metadata = [
+        ['年级', record?.grade],
+        ['考试日期', record?.date],
+        ['成绩类别', record?.category],
+        ['成绩类型', record?.type]
+      ];
+      const context = escapeHtml(examContext('subjects', course).join(' · '));
+      const subject = escapeHtml(course.subject);
+      const rows = record?.rows || [{ subject: course.subject }];
+      return `<div class="daily-record">
+        ${record ? `<dl class="daily-record-meta">${metadata.map(([label, value]) => `
+          <div><dt>${label}</dt><dd>${escapeHtml(value || '—')}</dd></div>`).join('')}</dl>` : ''}
+        <div class="daily-record-row">
+          <div class="daily-record-results">
+            ${rows.map((row, index) => `<span class="daily-record-score">
+              <span${index === 0 ? ` title="${context}"` : ''}>${escapeHtml(row.subject)}</span>
+              ${row.format ? `<span class="daily-record-format">${escapeHtml(row.format)}</span>` : ''}
+              <span class="score-badge">${escapeHtml(row.value || '—')}</span>
+            </span>`).join('')}
+          </div>
+          <div class="daily-record-actions">
+            <button type="button" class="link-btn grade-action" data-grade-action="${id}:${record ? 'daily-add' : 'daily'}" aria-label="新增日常成绩 · ${subject}">新增</button>
+            ${record ? `<button type="button" class="link-btn grade-action" data-grade-action="${id}:daily" aria-label="编辑日常成绩 · ${subject}">编辑</button>` : ''}
+          </div>
+        </div>
+      </div>`;
     }
 
     function gradeField(label, control, required = false, wide = false) {
@@ -2576,9 +2599,8 @@
     }
 
     function openDailyGrade(student, group, course, edit, adding, recordIndex) {
-      const sample = scoreText(course.daily).replace(/^校内\s*/, '');
-      const sampleRecord = { rows: [{ subject: course.subject, value: sample, format: sample ? '等第' : '' }] };
-      const records = edit.daily ? [...(edit.daily.history || []), edit.daily] : hasScore(course.daily) ? [sampleRecord] : [];
+      const sample = sampleDailyRecord(course);
+      const records = edit.daily ? [...(edit.daily.history || []), edit.daily] : sample ? [sample] : [];
       const latest = records.length - 1;
       const indexToEdit = recordIndex ?? latest;
       const previous = adding ? {} : records[indexToEdit] || {};
@@ -2595,7 +2617,7 @@
           ${gradeField('年级', gradeSelect('grade', grade, Array.from({ length: 13 }, (_, index) => `${index + 1}年级`)), true)}
           ${gradeField('考试日期', gradeInput('date', previous.date, 'type="date" required'), true)}
           ${gradeField('成绩类别', gradeSelect('category', previous.category || '学科成绩', [...new Set(['学科成绩', previous.category].filter(Boolean))]), true)}
-          ${gradeField('成绩类型', gradeSelect('type', previous.type, [...new Set(['平时测验', '月考', '校内期中', '校内期末', '其他', previous.type].filter(Boolean))]), true)}
+          ${gradeField('成绩类型', gradeSelect('type', previous.type, [...new Set(['平时测验', '月考', '校内模考', '校内期中', '校内期末', '其他', previous.type].filter(Boolean))]), true)}
         </div>
         <div class="grade-section-head">
           <h3>添加成绩</h3>
