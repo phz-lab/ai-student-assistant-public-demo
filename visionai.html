@@ -694,22 +694,6 @@
     .kv-val { color: var(--text-2); }
 
     /* Legend strip */
-    .legend-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--text-3);
-    }
-    .legend-items {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-    }
-
     /* Drawer & Modal */
     .overlay {
       position: fixed;
@@ -1023,6 +1007,83 @@
       .real-entry-form { padding: 4px 12px 0; }
       .real-entry-row { gap: 8px; padding: 8px; }
     }
+    .language-entry-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .language-entry-title h2 { margin: 0; }
+    .language-entry-title p { flex: 1; min-width: 220px; margin: 0; padding: 9px 12px; background: #edf4ff; border-radius: 5px; }
+    .language-entry-scores { display: grid; gap: 12px; margin-top: 18px; }
+    .language-entry-row {
+      display: grid; grid-template-columns: minmax(115px, 1fr) auto minmax(120px, 1fr) minmax(120px, 1fr);
+      gap: 10px 14px; align-items: end; padding-bottom: 12px; border-bottom: 1px solid var(--border-light);
+    }
+    .language-entry-row.is-total { border: 0; }
+    .language-uncollected { white-space: nowrap; align-self: end; padding-bottom: 9px; }
+    .teacher-picker { position: relative; }
+    .teacher-picker summary {
+      cursor: pointer; min-height: 36px; padding: 8px 9px; background: #fff;
+      border: 1px solid var(--border); border-radius: 5px; overflow-wrap: anywhere;
+    }
+    .teacher-options {
+      position: absolute; z-index: 2; inset-inline: 0; top: calc(100% + 3px); padding: 4px;
+      background: #fff; border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 5px 14px #0f172a14;
+    }
+    .teacher-options label { display: block; padding: 5px; cursor: pointer; }
+    .language-score-label { display: inline-block; margin-bottom: 6px; font-weight: 550; }
+    .real-score-stepper { display: flex; align-items: stretch; }
+    .real-score-stepper button { min-width: 34px; padding: 0 6px; }
+    .real-score-stepper input { text-align: center; border-radius: 0 !important; }
+    .real-score-stepper button:disabled { opacity: .4; cursor: default; }
+    .real-file-trigger {
+      display: block; margin-top: 5px; border: 1px dashed #a7bada; background: #f2f7ff; border-radius: 6px;
+      min-width: 86px; min-height: 48px; padding: 6px 12px; color: var(--primary); cursor: pointer; font: inherit;
+    }
+    .grade-dialog.is-competition {
+      width: min(1420px, calc(100% - 20px)); height: min(760px, calc(100dvh - 20px));
+    }
+    .grade-dialog.is-competition .drawer-header {
+      justify-content: flex-end; flex-direction: row-reverse; gap: 12px;
+    }
+    .grade-dialog.is-competition .drawer-header button {
+      width: 32px; height: 32px; background: var(--primary); color: #fff; border-color: var(--primary); font-size: 18px;
+    }
+    .competition-editor-scroll { overflow-x: auto; }
+    .competition-editor-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1060px; font-size: 13px; }
+    .competition-editor-table th, .competition-editor-table td {
+      padding: 9px; text-align: left; vertical-align: top; border: 1px solid var(--border-light);
+    }
+    .competition-editor-table th { background: #f6f8fb; white-space: nowrap; }
+    .competition-editor-table td { background: #fbfcfe; }
+    .competition-editor-table th:last-child, .competition-editor-table td:last-child {
+      position: sticky; right: 0; box-shadow: -1px 0 var(--border); white-space: nowrap;
+    }
+    .competition-editor-table td > :is(input, select, textarea) {
+      display: block; width: 100%; min-height: 35px; padding: 6px 8px;
+      border: 1px solid var(--border); border-radius: 5px; background: #fff; font: inherit;
+    }
+    .competition-editor-table td > [hidden] { display: none; }
+    .competition-editor-table td:nth-child(1) { width: 120px; }
+    .competition-editor-table td:nth-child(2) { min-width: 154px; }
+    .competition-editor-table td:nth-child(4) { min-width: 142px; }
+    .competition-editor-table td:nth-child(5) { min-width: 150px; }
+    .competition-missing { display: block; margin: 6px 0; white-space: nowrap; }
+    .competition-editor-add { text-align: right; margin-top: 12px; }
+    .competition-editor-table .remove-competition { color: var(--danger); }
+    .competition-editor-table .grade-label:first-child { margin-bottom: 6px; }
+    @media (max-width: 700px) {
+      .language-entry-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .language-uncollected { justify-self: start; }
+    }
+    @media (max-width: 600px) {
+      .grade-dialog.is-competition { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+      .competition-editor-scroll { overflow: visible; }
+      .competition-editor-table, .competition-editor-table tbody, .competition-editor-table tr {
+        display: block; width: 100%; min-width: 0;
+      }
+      .competition-editor-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .competition-editor-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; margin-bottom: 14px; }
+      .competition-editor-table td { display: block; min-width: 0 !important; width: auto !important; border: 0; padding: 6px; }
+      .competition-editor-table td::before { content: attr(data-label); display: block; color: var(--text-2); margin-bottom: 5px; }
+      .competition-editor-table td:last-child { position: static; box-shadow: none; }
+    }
   </style>
 </head>
 <body>
@@ -1130,14 +1191,6 @@
             </table>
           </div>
 
-          <div class="legend-strip">
-            <div class="legend-items">
-              <span>报课 = 微学云课程命中</span>
-              <span>没报课 = 校内选课</span>
-              <span>学科实考 T+1，正式台账次日展示</span>
-            </div>
-            <span>表格左侧固定「学生姓名」、右侧固定「操作」，可左右滑动核对全部原有字段</span>
-          </div>
         </div>
       </main>
       <main class="real-entry" id="real-edit-page" hidden></main>
@@ -1598,9 +1651,9 @@
       if (group === 'subjects') return Boolean(academicResult(course));
       if (group === 'competitions') {
         const { result } = bestCompetitionResult(course);
-        return hasScore(result.award) || hasScore(result.score);
+        return hasScore(result.award) || hasScore(result.score) || Boolean(result.uncollected || course.experiences?.length);
       }
-      return hasScore(course.real);
+      return hasScore(course.real) || Boolean(course.languageRecorded);
     }
 
     function renderScoreValue(value) {
@@ -1758,7 +1811,7 @@
         case 'comp': {
           const compCols = getActiveCompCols();
           const compTpl = getCompGridTemplate(compCols);
-          const listC = stu.competitions || [];
+          const listC = listedCompetitions(stu);
           const enrolledC = listC.filter(cp => cp.enrolled);
           const unpaidC = listC.filter(cp => !cp.enrolled);
           const pendingCnt = listC.filter(cp => !cp.score && !cp.uncollected && (!cp.award || cp.award === '-')).length;
@@ -1774,7 +1827,10 @@
               if (isExpC) {
                 visibleC = [...enrolledC, ...unpaidC];
               } else {
-                const namesC = unpaidC.map(u => u.award && u.award !== '-' ? `${u.name}（${u.award}）` : u.name).join('、');
+                const namesC = unpaidC.map(u => {
+                  const award = scoreText(bestCompetitionResult(u).result.award);
+                  return `${escapeHtml(u.name)}${award ? `（${escapeHtml(award)}）` : ''}`;
+                }).join('、');
                 moreBarC = `
                   <div class="unpaid-summary">
                     <span>没报课项目（${unpaidC.length}）：${namesC}</span>
@@ -1789,8 +1845,8 @@
             <div class="course-grid ${cp.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${compTpl};">
               <div class="course-name-box">
                 <span class="tag-state ${cp.enrolled ? '' : 'unpaid'}">${cp.enrolled ? '报课' : '没报课'}</span>
-                <span class="comp-month">${cp.month}</span>
-                <span class="course-label" title="${cp.month} · ${cp.name}">${cp.name}</span>
+                <span class="comp-month">${escapeHtml(cp.month)}</span>
+                <span class="course-label" title="${escapeHtml(cp.month)} · ${escapeHtml(cp.name)}">${escapeHtml(cp.name)}</span>
               </div>
               ${compCols.map(cc => `<div class="score-cell">${scoreCell(stu, 'competitions', cp, cc.key)}</div>`).join('')}
             </div>
@@ -1992,9 +2048,6 @@
       if (!stu) return;
       document.getElementById('drawer-title').textContent = `${stu.name}（${stu.code}）· 选课与全量成绩明细`;
 
-      const enrolledRows = stu.subjects.filter(c => c.enrolled);
-      const unpaidRows = stu.subjects.filter(c => !c.enrolled);
-
       const renderSubRows = rows => rows.map(c => `
         <tr>
           <td>${c.system} · ${c.board} · ${c.subject}</td>
@@ -2009,7 +2062,7 @@
       document.getElementById('drawer-body').innerHTML = `
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>一、学科选课与成绩（报课 · ${enrolledRows.length} 科）</span>
+            <span>学科选课与成绩（${stu.subjects.length} 科）</span>
             <span style="font-size:11px;font-weight:400;color:var(--text-3);">模考成绩来自模考报告，只读</span>
           </div>
           <table class="detail-tbl">
@@ -2023,36 +2076,15 @@
                 <th title="正式台账次日展示">实考成绩 · T+1</th>
               </tr>
             </thead>
-            <tbody>${renderSubRows(enrolledRows)}</tbody>
+            <tbody>${renderSubRows(stu.subjects)}</tbody>
           </table>
         </div>
 
-        ${unpaidRows.length ? `
-          <div class="drawer-section">
-            <div class="drawer-sec-title">
-              <span>二、校内选课（没报课 · ${unpaidRows.length} 科）</span>
-            </div>
-            <table class="detail-tbl">
-              <thead>
-                <tr>
-                  <th>体系 · 考试局 · 科目</th>
-                  <th>起始成绩</th>
-                  <th>模考成绩</th>
-                  <th>期望成绩</th>
-                  <th>评估</th>
-                  <th title="正式台账次日展示">实考成绩 · T+1</th>
-                </tr>
-              </thead>
-              <tbody>${renderSubRows(unpaidRows)}</tbody>
-            </table>
-          </div>
-        ` : ''}
-
         ${state.role === 'planner' ? `<div class="drawer-section daily-detail">
           <div class="drawer-sec-title">
-            <span>三、日常成绩</span>
+            <span>日常成绩</span>
           </div>
-          ${[...enrolledRows, ...unpaidRows].map(course => renderDailyRecord(stu, course)).join('')}
+          ${stu.subjects.map(course => renderDailyRecord(stu, course)).join('')}
         </div>` : ''}
 
         <div class="drawer-section">
@@ -2063,7 +2095,6 @@
             <thead>
               <tr>
                 <th>考试 · 单项科目</th>
-                <th>报课状态</th>
                 <th>起始成绩</th>
                 <th>模考成绩</th>
                 <th>期望成绩</th>
@@ -2074,7 +2105,6 @@
               ${[...fixedLanguageRows(stu.languages), ...stu.languages.filter(l => !FIXED_LANGUAGE_EXAMS.includes(l.exam))].map(l => `
                 <tr>
                   <td>${l.exam} · ${l.skill}</td>
-                  <td>${l.skill === '总分' ? '—' : l.enrolled ? '报课' : '没报课'}</td>
                   <td>${scoreCell(stu, 'languages', l, 'start')}</td>
                   <td>${renderScoreValue(l.mock)}</td>
                   <td>${scoreCell(stu, 'languages', l, 'exp')}</td>
@@ -2087,13 +2117,12 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>竞赛背提与 5 类成绩明细（${stu.competitions.length} 项）</span>
+            <span>竞赛背提与 5 类成绩明细（${listedCompetitions(stu).length} 项）</span>
           </div>
           <table class="detail-tbl">
             <thead>
               <tr>
                 <th>参与月份 · 项目名称</th>
-                <th>报课状态</th>
                 <th>起始成绩</th>
                 <th>模考成绩</th>
                 <th>期望成绩</th>
@@ -2102,10 +2131,9 @@
               </tr>
             </thead>
             <tbody>
-              ${stu.competitions.map(cp => `
+              ${listedCompetitions(stu).map(cp => `
                 <tr>
-                  <td>${cp.month} · ${cp.name}</td>
-                  <td>${cp.enrolled ? '报课' : '没报课'}</td>
+                  <td>${escapeHtml(cp.month)} · ${escapeHtml(cp.name)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'start')}</td>
                   <td>${renderScoreValue(cp.mock)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'exp')}</td>
@@ -2248,13 +2276,32 @@
       return [student.id, group, student[group].indexOf(course)].join(':');
     }
 
+    function listedCompetitions(student) {
+      return student.competitions.filter(course => !course.supplemental || course.experiences?.length);
+    }
+
+    function applyCompetitionExperiences(course, experiences) {
+      course.experiences = experiences;
+      const first = experiences[0];
+      if (first) {
+        course.name = first.name;
+        course.month = first.month;
+      }
+      course.award = first?.award || '-';
+      course.score = first?.score || '';
+      course.uncollected = Boolean(first?.uncollected);
+      course.otherResults = experiences.slice(1);
+    }
+
     function applyGradeEdit(course, group, edit) {
       if (edit.info) {
         course.start = edit.info.start || '-';
         course.exp = edit.info.exp || '-';
       }
       if (edit.real) {
-        if (group === 'competitions') {
+        if (group === 'competitions' && edit.real.experiences) {
+          applyCompetitionExperiences(course, edit.real.experiences);
+        } else if (group === 'competitions') {
           const attempts = [course, ...(course.otherResults || [])];
           const updates = edit.real.attemptEdits || { [edit.real.resultIndex ?? 0]: edit.real };
           Object.entries(updates).forEach(([index, data]) => {
@@ -2267,6 +2314,7 @@
           });
         } else {
           course.real = edit.real.score || '-';
+          if (group === 'languages' && edit.real.languageRecord) course.languageRecorded = true;
           if (group === 'subjects' && edit.real.papers) {
             course.papers = edit.real.papers.filter(paper => paper.subject === course.subject)
               .map(paper => ({ ...paper, date: paper.date || edit.real.date }));
@@ -2277,6 +2325,7 @@
     }
 
     STUDENTS.forEach(student => {
+      student.competitions.push(...(gradeEdits[competitionProjectKey(student)] || []).map(course => ({ ...course })));
       ['subjects', 'languages', 'competitions'].forEach(group => {
         student[group].forEach(course => {
           const edit = gradeEdits[gradeActionId(student, group, course)];
@@ -2355,7 +2404,7 @@
     function showGradeView(title, side, html) {
       document.getElementById('grade-title').textContent = title;
       gradeDialog.classList.toggle('is-side', side);
-      gradeDialog.classList.remove('is-daily');
+      gradeDialog.classList.remove('is-daily', 'is-competition');
       gradeContent.innerHTML = html;
       if (!gradeDialog.open) gradeDialog.showModal();
     }
@@ -2547,6 +2596,12 @@
         </div>`, data => {
         const record = Object.fromEntries([...data].map(([key, value]) => [key, value.trim()]));
         if (!record.score && !record.award) throw new Error(competition ? '请至少填写奖项或分数。' : '请输入实考成绩。');
+        if (competition) {
+          record.experiences = [{
+            month: record.date?.slice(0, 7) || course.month, name: course.name, award: record.award,
+            score: record.score, description: record.note, uncollected: false
+          }];
+        }
         saveGrade(student, group, course, 'real', record);
       }).elements.score.focus();
     }
@@ -2657,7 +2712,8 @@
         openDailyGrade(student, group, course, edit, field === 'daily-add' || !hasScore(course.daily));
       } else {
         const existing = hasRealGrade(group, course);
-        if (existing) openRealEditPage(student, group, course);
+        if (existing && group === 'competitions') openCompetitionEditor(student, course);
+        else if (existing) openRealEditPage(student, group, course);
         else openExamQueue(student, group, course, edit);
       }
     });
@@ -2709,7 +2765,20 @@
       const student = STUDENTS.find(item => item.id === id);
       if (!student?.[group]?.[index]) return;
       const selectedIndex = Number(route.selected?.split(':')[2] ?? index);
-      renderRealEditPage(student, group, student[group][index], student[group][selectedIndex]);
+      if (group === 'languages') renderLanguageEditor(student, student[group][index]);
+      else renderRealEditPage(student, group, student[group][index], student[group][selectedIndex]);
+    }
+
+    function enterRealEditPage() {
+      realPageState ||= {
+        detail: activeDetail,
+        detailScroll: document.getElementById('drawer-body').scrollTop,
+        pageScroll: window.scrollY
+      };
+      if (activeDetail) closeOverlays();
+      ledgerPanels.forEach(panel => { panel.hidden = true; });
+      document.querySelector('.main-wrap').classList.add('show-real-edit');
+      realEditPage.hidden = false;
     }
 
     function renderRealEditPage(student, group, course, selectedCourse) {
@@ -2738,15 +2807,7 @@
         .map(item => item.subject);
       const gradeOptions = ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'U', '9', '8', '7', '6', '5', '4', '3', '2', '1'];
       const teachers = ['无授课老师', '演示老师 A', '演示老师 B'];
-      realPageState ||= {
-        detail: activeDetail,
-        detailScroll: document.getElementById('drawer-body').scrollTop,
-        pageScroll: window.scrollY
-      };
-      if (activeDetail) closeOverlays();
-      ledgerPanels.forEach(panel => { panel.hidden = true; });
-      document.querySelector('.main-wrap').classList.add('show-real-edit');
-      realEditPage.hidden = false;
+      enterRealEditPage();
       realEditPage.innerHTML = `
         <div class="real-entry-head">
           <button type="button" class="link-btn" data-return-ledger>← 返回</button>
@@ -2963,10 +3024,13 @@
       });
     }
 
-    function realAttachmentField(label, key) {
+    function realAttachmentField(label, key, compact = false) {
       return `<div class="real-attachment">
-        ${gradeField(label, `<input type="file" name="${key}" accept=".pdf,.png,.jpg,.jpeg">`)}
-        <p class="grade-hint">支持 PDF、PNG、JPG、JPEG，单个文件最多 50 MB，仅保留到页面关闭或刷新。</p>
+        ${compact ? `<span class="grade-label">${label}</span>
+          <input type="file" name="${key}" accept=".pdf,.png,.jpg,.jpeg" hidden>
+          <button type="button" class="real-file-trigger" data-file-picker="${key}" aria-label="上传${label}">＋ 点击上传</button>`
+          : gradeField(label, `<input type="file" name="${key}" accept=".pdf,.png,.jpg,.jpeg">`)}
+        <p class="grade-hint">PDF、PNG、JPG、JPEG，≤ 50 MB，本次页面会话保留。</p>
         <div data-selected-file="${key}"></div>
         <p class="grade-error" role="alert" data-file-error="${key}"></p>
       </div>`;
@@ -2976,6 +3040,7 @@
       const input = form.elements[key];
       const selected = form.querySelector(`[data-selected-file="${key}"]`);
       const error = form.querySelector(`[data-file-error="${key}"]`);
+      form.querySelector(`[data-file-picker="${key}"]`)?.addEventListener('click', () => input.click());
       let file = previous;
       function render() {
         selected.innerHTML = file
@@ -3009,6 +3074,332 @@
       });
       render();
       return () => file;
+    }
+
+    const entryTeacherOptions = ['无授课老师', '演示老师 A', '演示老师 B'];
+    const languageSkillNames = { 听力: 'Listening', 阅读: 'Reading', 口语: 'Speaking', 写作: 'Writing' };
+
+    function languageRecordKey(student, exam) {
+      return `${student.id}:languageRecord:${exam}`;
+    }
+
+    function scoreStepper(name, value, label, halfPoints) {
+      return `<div class="grade-label"><label class="language-score-label" for="language-${name}">${escapeHtml(label)}</label>
+        <span class="real-score-stepper">
+          <button class="btn" type="button" data-score-step="-1" aria-label="降低${escapeHtml(label)}分数">−</button>
+          ${gradeInput(name, value, `id="language-${name}" type="number" min="0" ${halfPoints ? 'max="9" step="0.5"' : 'step="any"'} data-step="${halfPoints ? 0.5 : 1}"`)}
+          <button class="btn" type="button" data-score-step="1" aria-label="提高${escapeHtml(label)}分数">＋</button>
+        </span></div>`;
+    }
+
+    function languageTeacherField(label, name, selected) {
+      const values = [selected].flat().filter(Boolean);
+      if (!values.length) values.push(entryTeacherOptions[0]);
+      const options = [...new Set([...entryTeacherOptions, ...values])];
+      const id = `language-${name}-label`;
+      return `<div class="grade-label">
+        <span id="${id}">${label}</span>
+        <details class="teacher-picker">
+          <summary aria-labelledby="${id} language-${name}-selection"><span id="language-${name}-selection"></span></summary>
+          <div class="teacher-options">
+            ${options.map(option => `<label><input type="checkbox" name="${name}" value="${escapeHtml(option)}" ${values.includes(option) ? 'checked' : ''}> ${escapeHtml(option)}</label>`).join('')}
+          </div>
+        </details>
+      </div>`;
+    }
+
+    function renderLanguageEditor(student, course) {
+      const exam = course.exam;
+      const key = languageRecordKey(student, exam);
+      const allRows = student.languages.filter(row => row.exam === exam);
+      const order = ['听力', '阅读', '口语', '写作', '总分'];
+      const position = skill => order.includes(skill) ? order.indexOf(skill) : order.length;
+      const rows = [...allRows].sort((a, b) => position(a.skill) - position(b.skill));
+      const legacy = gradeEdits[gradeActionId(student, 'languages', course)]?.real ||
+        allRows.map(row => gradeEdits[gradeActionId(student, 'languages', row)]?.real).find(Boolean) || {};
+      const prior = gradeEdits[key] || legacy;
+      const files = realEditFiles.get(key) || {};
+      const board = { 雅思: 'IELTS', 托福: 'TOEFL' }[exam] || exam;
+      const examFormats = ['机考', '纸笔考试'];
+      const examCategories = exam === '雅思' ? ['学术类', '培训类'] : ['常规考试'];
+      enterRealEditPage();
+      realEditPage.innerHTML = `
+        <div class="real-entry-head">
+          <button type="button" class="link-btn" data-return-ledger>← 返回</button>
+          <h1 tabindex="-1">分数录入</h1>
+        </div>
+        <form class="real-entry-form">
+          <section class="real-entry-section">
+            <h2>基本信息</h2>
+            <div class="real-entry-meta">
+              <span>学生 <strong>${escapeHtml(student.name)}</strong></span>
+              <span>考试体系 <strong>英语培优</strong></span>
+              <span>考试局 <strong>${escapeHtml(board)}</strong></span>
+              ${gradeField('考试日期', gradeInput('date', prior.date, 'type="date"'))}
+              <span>分数类型 <strong>实考</strong></span>
+            </div>
+          </section>
+          <section class="real-entry-section">
+            <div class="language-entry-title">
+              <h2>分数采集</h2>
+              <p>成绩未出时，可以先提交考试信息，出分后再填写成绩。</p>
+            </div>
+            <div class="grade-grid">
+              ${gradeField('考试类别', realEntrySelect('category', prior.category || examCategories[0], examCategories, true), true)}
+              ${gradeField('考试形式', realEntrySelect('format', prior.format || '机考', examFormats, true), true)}
+              ${gradeField('出分日期', gradeInput('release', prior.release, 'type="date" required'), true)}
+            </div>
+            <div class="language-entry-scores">
+              ${rows.map((row, index) => {
+                const previous = gradeEdits[gradeActionId(student, 'languages', row)]?.real || {};
+                const label = languageSkillNames[row.skill] || row.skill;
+                const total = row.skill === '总分';
+                return `<div class="language-entry-row${total ? ' is-total' : ''}">
+                  ${scoreStepper(`score-${index}`, scoreText(row.real), label, exam === '雅思')}
+                  ${total ? '' : `
+                    <label class="language-uncollected"><input type="checkbox" name="missing-${index}" data-language-missing="${index}" ${previous.uncollected ? 'checked' : ''}> 未采到分数</label>
+                    ${languageTeacherField('1v1 授课老师', `teacher-${index}`, previous.teacher)}
+                    ${languageTeacherField('班课授课老师', `classTeacher-${index}`, previous.classTeacher)}
+                  `}
+                </div>`;
+              }).join('')}
+            </div>
+          </section>
+          <section class="real-entry-section">
+            <h2>补充信息</h2>
+            <div class="grade-grid two">
+              ${realAttachmentField('成绩附件', 'evidence', true)}
+              ${realAttachmentField('高分感言', 'comment', true)}
+              ${gradeField('备注', `<textarea name="note" rows="4" maxlength="${Math.max(200, (prior.note || '').length)}" placeholder="请输入备注">${escapeHtml(prior.note)}</textarea><small class="grade-counter"></small>`, false, true)}
+            </div>
+          </section>
+          <div class="real-entry-footer">
+            <p class="grade-error" role="alert"></p>
+            <button class="btn" type="button" data-return-ledger>取消</button>
+            <button class="btn btn-primary" type="submit">提交</button>
+          </div>
+        </form>`;
+      const form = realEditPage.querySelector('form');
+      const evidence = setupRealAttachment(form, 'evidence', files.evidence);
+      const comment = setupRealAttachment(form, 'comment', files.comment);
+      const noteCounter = form.querySelector('.grade-counter');
+      const updateNote = () => { noteCounter.textContent = `${form.elements.note.value.length}/${form.elements.note.maxLength}`; };
+      form.elements.note.addEventListener('input', updateNote);
+      updateNote();
+      form.querySelectorAll('.teacher-picker').forEach(picker => {
+        const choices = [...picker.querySelectorAll('input')];
+        const none = choices[0];
+        const title = picker.querySelector('summary span');
+        const update = () => {
+          title.textContent = choices.filter(choice => choice.checked).map(choice => choice.value).join('、');
+        };
+        picker.addEventListener('change', ({ target }) => {
+          if (target === none && none.checked) choices.slice(1).forEach(choice => { choice.checked = false; });
+          if (target !== none && target.checked) none.checked = false;
+          if (!choices.some(choice => choice.checked)) none.checked = true;
+          update();
+        });
+        update();
+      });
+      form.querySelectorAll('[data-language-missing]').forEach(checkbox => {
+        const score = form.elements[`score-${checkbox.dataset.languageMissing}`];
+        const update = () => {
+          score.disabled = checkbox.checked;
+          [...score.parentElement.querySelectorAll('button')].forEach(button => { button.disabled = checkbox.checked; });
+        };
+        checkbox.addEventListener('change', update);
+        update();
+      });
+      form.addEventListener('click', event => {
+        const button = event.target.closest('[data-score-step]');
+        if (!button) return;
+        const score = button.parentElement.querySelector('input');
+        const next = Number(score.value) + Number(score.dataset.step) * Number(button.dataset.scoreStep);
+        score.value = Math.max(0, Math.min(score.max ? Number(score.max) : Infinity, next));
+      });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const meta = {
+          date: data.get('date') || (prior.date?.length === 7 ? prior.date : ''),
+          release: data.get('release'), category: data.get('category'), format: data.get('format'), note: data.get('note').trim()
+        };
+        const edits = { ...gradeEdits, [key]: meta };
+        rows.forEach((row, index) => {
+          const id = gradeActionId(student, 'languages', row);
+          const real = {
+            date: meta.date, release: meta.release, score: data.get(`score-${index}`) || '',
+            uncollected: data.has(`missing-${index}`), teacher: data.getAll(`teacher-${index}`),
+            classTeacher: data.getAll(`classTeacher-${index}`), languageRecord: true
+          };
+          edits[id] = { ...edits[id], real };
+        });
+        try {
+          persistGradeEdits(edits);
+        } catch (error) {
+          form.querySelector('.real-entry-footer .grade-error').textContent = error.message;
+          return;
+        }
+        rows.forEach(row => applyGradeEdit(row, 'languages', edits[gradeActionId(student, 'languages', row)]));
+        realEditFiles.set(key, { evidence: evidence(), comment: comment() });
+        realPageState.saved = true;
+        history.back();
+      });
+      realEditPage.querySelectorAll('[data-return-ledger]').forEach(button => {
+        button.addEventListener('click', () => history.back());
+      });
+      window.scrollTo(0, 0);
+      realEditPage.querySelector('h1').focus();
+    }
+
+    function competitionProjectKey(student) {
+      return `${student.id}:competitionProjects`;
+    }
+
+    function competitionExperiences(student, course) {
+      if (course.experiences) return course.experiences;
+      const legacy = gradeEdits[gradeActionId(student, 'competitions', course)]?.real || {};
+      return [course, ...(course.otherResults || [])].map((attempt, index) => {
+        const edit = legacy.attemptEdits?.[index] || (legacy.resultIndex === index ? legacy : {});
+        return {
+          month: attempt.month, name: course.name, award: attempt.award, score: attempt.score,
+          uncollected: attempt.uncollected, reason: attempt.reason, description: edit.note,
+          teacher: edit.teacher, classTeacher: edit.classTeacher
+        };
+      });
+    }
+
+    function saveCompetitionExperiences(student, course, records) {
+      const key = competitionProjectKey(student);
+      const projects = [...(gradeEdits[key] || [])];
+      const edits = { ...gradeEdits, [key]: projects };
+      const groups = new Map();
+      records.forEach(item => {
+        const name = item.record.name;
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(item);
+      });
+      const homeName = groups.has(course.name) ? course.name : groups.keys().next().value;
+      const updates = [];
+      const newProjects = [];
+      function assign(target, index, items) {
+        const id = `${student.id}:competitions:${index}`;
+        const experiences = items.map(item => item.record);
+        edits[id] = { ...edits[id], real: { experiences } };
+        updates.push({ id, target, items });
+      }
+      assign(course, student.competitions.indexOf(course), groups.get(homeName) || []);
+      groups.delete(homeName);
+      groups.forEach((items, name) => {
+        const existing = student.competitions.find(candidate => candidate !== course && candidate.name === name);
+        if (existing) {
+          const id = gradeActionId(student, 'competitions', existing);
+          const old = competitionExperiences(student, existing).map((record, index) => ({
+            record, file: realEditFiles.get(`${id}:experience:${index}`)
+          }));
+          assign(existing, student.competitions.indexOf(existing), [...old, ...items]);
+          return;
+        }
+        const target = { name, month: items[0].record.month, enrolled: false, supplemental: true };
+        assign(target, student.competitions.length + newProjects.length, items);
+        projects.push({ ...target });
+        newProjects.push(target);
+      });
+      persistGradeEdits(edits);
+      student.competitions.push(...newProjects);
+      updates.forEach(({ id, target, items }) => {
+        applyGradeEdit(target, 'competitions', edits[id]);
+        items.forEach((item, index) => realEditFiles.set(`${id}:experience:${index}`, item.file));
+      });
+    }
+
+    function openCompetitionEditor(student, course) {
+      const id = gradeActionId(student, 'competitions', course);
+      const picker = new Map();
+      let rowCount = 0;
+      const form = showGradeForm('编辑竞赛成绩', false, `
+        <div class="competition-editor-scroll" role="region" aria-label="竞赛成绩记录" tabindex="0">
+          <table class="competition-editor-table">
+            <thead><tr>
+              <th scope="col">参与月份 *</th><th scope="col">项目名称 *</th>
+              <th scope="col">项目奖项</th><th scope="col">项目成绩</th><th scope="col">项目详情</th>
+              <th scope="col">上传附件</th><th scope="col">授课老师</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="competition-editor-add"><button type="button" class="link-btn" data-add-experience>＋ 新增经历</button></div>`, () => {
+        const records = [...form.querySelectorAll('[data-experience]')].map(row => {
+          const fields = name => row.querySelector(`[data-experience-field="${name}"]`);
+          const value = name => fields(name).value.trim();
+          const uncollected = fields('uncollected').checked;
+          const record = {
+            month: value('month'), name: value('name'), award: value('award'), score: uncollected ? '' : value('score'),
+            uncollected, reason: uncollected ? value('reason') : '', description: value('description'),
+            teacher: value('teacher'), classTeacher: value('classTeacher')
+          };
+          if (!record.name) throw new Error('请输入项目名称。');
+          return { record, file: picker.get(row.dataset.experience)() };
+        });
+        saveCompetitionExperiences(student, course, records);
+      });
+      gradeDialog.classList.add('is-competition');
+      const tableBody = form.querySelector('tbody');
+      const awards = ['荣誉奖', '金奖', '银奖', '铜奖', '全国金奖', '全国银奖', '全球前 1%', '晋级AIME', 'Shortlist'];
+      const reasons = ['不愿告知', '尚未出分', '未参加考试', '其他'];
+      const cellInput = (key, label, value, attrs = '') =>
+        gradeInput(key, value, `data-experience-field="${key}" aria-label="${label}" ${attrs}`);
+      const cellSelect = (key, label, value, options) =>
+        realEntrySelect(key, value, options).replace('<select ', `<select data-experience-field="${key}" aria-label="${label}" `);
+      function addRow(record, previous) {
+        const index = rowCount++;
+        const fileKey = `experience-file-${index}`;
+        tableBody.insertAdjacentHTML('beforeend', `
+          <tr data-experience="${index}">
+            <td data-label="参与月份">${cellInput('month', '参与月份', record.month, 'type="month" required')}</td>
+            <td data-label="项目名称">${cellInput('name', '项目名称', record.name, 'maxlength="80" required placeholder="请输入项目名称"')}</td>
+            <td data-label="项目奖项">${cellSelect('award', '项目奖项', scoreText(record.award), awards)}</td>
+            <td data-label="项目成绩">
+              ${cellInput('score', '项目成绩', scoreText(record.score), 'maxlength="40" placeholder="请输入"')}
+              <label class="competition-missing"><input type="checkbox" data-experience-field="uncollected" ${record.uncollected ? 'checked' : ''}> 未采到分</label>
+              ${cellSelect('reason', '未采到分原因', record.reason, reasons)}
+            </td>
+            <td data-label="项目详情"><textarea data-experience-field="description" aria-label="项目详情" maxlength="500" rows="3" placeholder="请输入">${escapeHtml(record.description)}</textarea></td>
+            <td data-label="上传附件">${realAttachmentField('项目附件', fileKey, true)}</td>
+            <td data-label="授课老师">
+              ${gradeField('1v1', cellSelect('teacher', '1v1 授课老师', record.teacher, entryTeacherOptions))}
+              ${gradeField('班课', cellSelect('classTeacher', '班课授课老师', record.classTeacher, entryTeacherOptions))}
+            </td>
+            <td data-label="操作"><button type="button" class="link-btn remove-competition" data-remove-experience>删除</button></td>
+          </tr>`);
+        const row = tableBody.lastElementChild;
+        picker.set(String(index), setupRealAttachment(form, fileKey, previous));
+        const toggle = row.querySelector('[data-experience-field=uncollected]');
+        const reason = row.querySelector('[data-experience-field=reason]');
+        const score = row.querySelector('[data-experience-field=score]');
+        const update = () => {
+          score.disabled = toggle.checked;
+          reason.hidden = !toggle.checked;
+          reason.required = toggle.checked;
+        };
+        toggle.addEventListener('change', update);
+        update();
+        return row;
+      }
+      competitionExperiences(student, course).forEach((record, index) => {
+        addRow(record, realEditFiles.get(`${id}:experience:${index}`) || realEditFiles.get(`${id}:${index}`)?.evidence);
+      });
+      const add = form.querySelector('[data-add-experience]');
+      add.addEventListener('click', () => {
+        addRow({ name: course.name, month: course.month }).querySelector('[data-experience-field=name]').focus();
+      });
+      tableBody.addEventListener('click', event => {
+        const button = event.target.closest('[data-remove-experience]');
+        if (!button) return;
+        button.closest('[data-experience]').remove();
+        add.focus();
+      });
+      add.focus({ preventScroll: true });
     }
 
     window.addEventListener('popstate', event => {
