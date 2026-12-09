@@ -367,7 +367,7 @@
       border-collapse: separate;
       border-spacing: 0;
     }
-    table.ledger-table thead th {
+    table.ledger-table > thead > tr > th {
       background: #fafafa;
       border-bottom: 1px solid var(--border);
       border-right: 1px solid var(--border-light);
@@ -379,18 +379,18 @@
       vertical-align: middle;
       white-space: nowrap;
     }
-    table.ledger-table thead th.new-field { background: #fff0a8; }
-    table.ledger-table thead th:last-child { border-right: none; }
-    table.ledger-table tbody td {
+    table.ledger-table > thead > tr > th.new-field { background: #fff0a8; }
+    table.ledger-table > thead > tr > th:last-child { border-right: none; }
+    table.ledger-table > tbody > tr > td {
       border-bottom: 1px solid var(--border-light);
       border-right: 1px solid var(--border-light);
       padding: 12px;
       vertical-align: top;
       background: #ffffff;
     }
-    table.ledger-table tbody td:last-child { border-right: none; }
-    table.ledger-table tbody tr:last-child td { border-bottom: none; }
-    table.ledger-table tbody tr:hover td { background: #fafcff; }
+    table.ledger-table > tbody > tr > td:last-child { border-right: none; }
+    table.ledger-table > tbody > tr:last-child > td { border-bottom: none; }
+    table.ledger-table > tbody > tr:hover > td { background: #fafcff; }
 
     /* Sticky First & Last Columns */
     .sticky-left {
@@ -858,24 +858,24 @@
     .detail-tbl .grade-cell .competition-result .score-value { max-width: none; }
     .academic-result { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
     .academic-result small { font-size: 10px; color: var(--text-2); }
-    .daily-field { width: 335px; min-width: 335px; }
-    .daily-record { padding: 7px 0; }
-    .daily-record + .daily-record { border-top: 1px solid var(--border-light); }
-    .daily-record-meta {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 3px 10px; margin: 0 0 5px; font-size: 11px;
+    .daily-field { width: 735px; min-width: 735px; }
+    .daily-table-actions { display: flex; justify-content: flex-end; margin-bottom: 7px; }
+    .daily-table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .daily-table { width: 100%; min-width: 698px; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+    .daily-table th, .daily-table td { padding: 7px 9px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--border-light); }
+    .daily-table th { background: var(--bg-subtle); color: var(--text-2); font-weight: 600; white-space: nowrap; }
+    .daily-table td:nth-child(2) { white-space: nowrap; }
+    .daily-table td:nth-child(3) { overflow-wrap: anywhere; min-width: 80px; }
+    .daily-table td:nth-child(6), .daily-table td:nth-child(7) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .daily-table th:last-child, .daily-table td:last-child {
+      position: sticky; right: 0; white-space: nowrap; box-shadow: -1px 0 var(--border-light);
     }
-    .daily-record-meta div { display: flex; gap: 5px; flex-wrap: wrap; }
-    .daily-record-meta dt { color: var(--text-2); }
-    .daily-record-meta dd { margin: 0; color: var(--text-1); }
-    .daily-record-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap; }
-    .daily-record-results { display: flex; gap: 4px 10px; flex-wrap: wrap; }
-    .daily-record-score { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-    .daily-record-format { font-size: 11px; color: var(--text-2); }
-    .daily-record-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .daily-table td:last-child { background: #fff; }
+    .daily-table tr:last-child td { border-bottom: 0; }
+    .daily-table td.daily-table-empty { position: static; padding: 16px 8px; color: var(--text-2); text-align: center; }
+    .daily-table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
     #drawer-body .drawer-section { overflow-x: auto; }
     #drawer-body .detail-tbl { min-width: 565px; }
-    .daily-detail .daily-record { padding-inline: 5px; }
     .grade-dialog {
       width: min(680px, calc(100% - 24px));
       max-width: 100%;
@@ -951,6 +951,7 @@
       display: grid; align-items: center; grid-template-columns: minmax(78px, auto) minmax(0, 1fr); gap: 8px;
     }
     .daily-form .grade-label > span:first-child { margin: 0; }
+    [data-daily-control] { display: grid; gap: 7px; }
     .grade-daily-row [data-remove-subject] { grid-column: 2; justify-self: end; }
     .grade-daily-row fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
     .grade-daily-row legend { padding: 0; margin-bottom: 6px; }
@@ -1861,8 +1862,7 @@
           `;
         }
         case 'dailyGrades': {
-          const records = stu.subjects.map(course => renderDailyRecord(stu, course)).join('');
-          return `<td class="daily-field">${records || '—'}</td>`;
+          return `<td class="daily-field">${renderDailyTable(stu)}</td>`;
         }
         case 'subjectMatrix': {
           const enrolled = stu.subjects.filter(c => c.enrolled);
@@ -2039,7 +2039,7 @@
           <div class="drawer-sec-title">
             <span>日常成绩</span>
           </div>
-          ${stu.subjects.map(course => renderDailyRecord(stu, course)).join('')}
+          ${renderDailyTable(stu)}
         </div>` : ''}
 
         <div class="drawer-section">
@@ -2306,35 +2306,51 @@
       return { ...course.dailyMeta, rows: [{ subject: course.subject, value, format: '等第' }] };
     }
 
-    function renderDailyRecord(student, course) {
-      const id = gradeActionId(student, 'subjects', course);
-      const record = gradeEdits[id]?.daily || sampleDailyRecord(course);
-      const metadata = [
-        ['年级', record?.grade],
-        ['考试日期', record?.date],
-        ['成绩类别', record?.category],
-        ['成绩类型', record?.type]
-      ];
-      const context = escapeHtml(examContext('subjects', course).join(' · '));
-      const subject = escapeHtml(course.subject);
-      const rows = record?.rows || [{ subject: course.subject }];
-      return `<div class="daily-record">
-        ${record ? `<dl class="daily-record-meta">${metadata.map(([label, value]) => `
-          <div><dt>${label}</dt><dd>${escapeHtml(value || '—')}</dd></div>`).join('')}</dl>` : ''}
-        <div class="daily-record-row">
-          <div class="daily-record-results">
-            ${rows.map((row, index) => `<span class="daily-record-score">
-              <span${index === 0 ? ` title="${context}"` : ''}>${escapeHtml(row.subject)}</span>
-              ${row.format ? `<span class="daily-record-format">${escapeHtml(row.format)}</span>` : ''}
-              ${renderScoreValue(row.value)}
-            </span>`).join('')}
-          </div>
-          <div class="daily-record-actions">
-            <button type="button" class="link-btn grade-action" data-grade-action="${id}:${record ? 'daily-add' : 'daily'}" aria-label="新增日常成绩 · ${subject}">新增</button>
-            ${record ? `<button type="button" class="link-btn grade-action" data-grade-action="${id}:daily" aria-label="编辑日常成绩 · ${subject}">编辑</button>` : ''}
-          </div>
-        </div>
-      </div>`;
+    function studentDailyKey(student) {
+      return `${student.id}:dailyRecords`;
+    }
+
+    function dailyRecords(student, course) {
+      const saved = course ? gradeEdits[gradeActionId(student, 'subjects', course)]?.daily : gradeEdits[studentDailyKey(student)];
+      if (saved) return [...(saved.history || []), saved];
+      const sample = course ? sampleDailyRecord(course) : null;
+      return sample ? [sample] : [];
+    }
+
+    function renderDailyTable(student) {
+      const courses = student.subjects;
+      const records = [null, ...courses].flatMap((course, index) =>
+        dailyRecords(student, course).map((record, recordIndex) => ({
+          record, action: `${student.id}:${index - 1}:${recordIndex}`
+        }))
+      );
+      records.sort((a, b) => (b.record.date || '').localeCompare(a.record.date || ''));
+      const rows = records.flatMap(({ record, action }) => record.rows.map(row => {
+        const percentage = hasScore(row.percentage) ? `${row.percentage}%` : '';
+        return `<tr>
+          <td>${escapeHtml(record.grade || '—')}</td>
+          <td>${escapeHtml(record.date || '—')}</td>
+          <td>${escapeHtml(row.subject)}</td>
+          <td>${escapeHtml(record.category || '—')}</td>
+          <td>${escapeHtml(record.type || '—')}</td>
+          <td>${renderScoreValue(row.value)}</td>
+          <td>${renderScoreValue(percentage)}</td>
+          <td><button type="button" class="link-btn" data-daily-open="${action}"
+            aria-label="编辑日常成绩 · ${escapeHtml(row.subject)}${record.date ? ` · ${escapeHtml(record.date)}` : ''}">编辑</button></td>
+        </tr>`;
+      })).join('');
+      return `
+        <div class="daily-table-actions"><button type="button" class="link-btn" data-daily-open="${student.id}:-1:">＋ 新增日常成绩</button></div>
+        <div class="daily-table-scroll" tabindex="0" role="region" aria-label="${escapeHtml(student.name)}的日常成绩">
+          <table class="daily-table" aria-label="日常成绩">
+            <thead><tr>
+              <th scope="col">年级</th><th scope="col">考试日期</th><th scope="col">科目</th>
+              <th scope="col">成绩类别</th><th scope="col">成绩类型</th><th scope="col">分数/等第</th>
+              <th scope="col">分数百分比</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody>${rows || '<tr><td colspan="8" class="daily-table-empty">暂无日常成绩</td></tr>'}</tbody>
+          </table>
+        </div>`;
     }
 
     function gradeField(label, control, required = false, wide = false) {
@@ -2559,9 +2575,8 @@
       }).elements.score.focus();
     }
 
-    function openDailyGrade(student, group, course, edit, adding, recordIndex) {
-      const sample = sampleDailyRecord(course);
-      const records = edit.daily ? [...(edit.daily.history || []), edit.daily] : sample ? [sample] : [];
+    function openDailyGrade(student, course, adding, recordIndex) {
+      const records = dailyRecords(student, course);
       const latest = records.length - 1;
       const indexToEdit = recordIndex ?? latest;
       const previous = adding ? {} : records[indexToEdit] || {};
@@ -2570,9 +2585,9 @@
           `<option value="${index}" ${index === indexToEdit ? 'selected' : ''}>${escapeHtml(record.date || '原有记录')} · ${escapeHtml(record.type || record.rows[0].value)}${index === latest ? '（台账展示）' : ''}</option>`).join('')}</select>`, false, true) : '';
       const grade = previous.grade || `${student.grade}年级`;
       let nextRow = 0;
-      const sameNameCourses = student[group].filter(item => item.subject === course.subject);
+      const sameNameCourses = course ? student.subjects.filter(item => item.subject === course.subject) : [];
       const form = showGradeForm(adding ? '新增日常成绩' : '编辑日常成绩', true, `
-        ${sameNameCourses.length > 1 ? gradeContext(student, group, course) : ''}
+        ${sameNameCourses.length > 1 ? gradeContext(student, 'subjects', course) : ''}
         <div class="grade-grid two daily-form">
           ${recordPicker}
           ${gradeField('年级', gradeSelect('grade', grade, Array.from({ length: 13 }, (_, index) => `${index + 1}年级`)), true)}
@@ -2588,7 +2603,8 @@
         const rows = [...form.querySelectorAll('.grade-daily-row')].map(row => ({
           subject: row.querySelector('[data-daily-subject]').value.trim(),
           format: data.get(`format-${row.dataset.row}`),
-          value: row.querySelector('[data-daily-value]').value.trim()
+          value: row.querySelector('[data-daily-value]').value.trim(),
+          percentage: row.querySelector('[data-daily-percentage]')?.value.trim() || ''
         }));
         if (rows.some(row => !row.subject || !row.value)) throw new Error('请填写每个科目的名称和成绩。');
         if (rows.some(row => row.format === '分数' && !/^\d+(\.\d+)?$/.test(row.value))) throw new Error('分数请填写数字。');
@@ -2596,12 +2612,14 @@
         const updated = adding ? [...records, record] : records.map((item, index) => index === indexToEdit ? record : item);
         const current = updated.pop();
         const history = updated.map(({ grade, date, category, type, rows }) => ({ grade, date, category, type, rows }));
-        saveGrade(student, group, course, 'daily', { ...current, history });
+        const saved = { ...current, history };
+        if (course) saveGrade(student, 'subjects', course, 'daily', saved);
+        else persistGradeEdits({ ...gradeEdits, [studentDailyKey(student)]: saved });
       });
       gradeDialog.classList.add('is-daily');
       const list = form.querySelector('.grade-daily-rows');
       const gradeLevels = ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'U', '9', '8', '7', '6', '5', '4', '3', '2', '1'];
-      function setDailyValue(row, format, value = '') {
+      function setDailyValue(row, format, value = '', percentage = '') {
         const container = row.querySelector('[data-daily-control]');
         const name = `value-${row.dataset.row}`;
         if (!format) {
@@ -2611,14 +2629,21 @@
         const control = format === '等第'
           ? gradeSelect(name, value, [...new Set([...gradeLevels, value].filter(Boolean))], '请选择等第').replace('<select ', '<select data-daily-value ')
           : gradeInput(name, value, 'type="number" min="0" step="any" required data-daily-value placeholder="请输入分数"');
-        container.innerHTML = gradeField(format, control, true);
+        const percentField = format === '分数'
+          ? gradeField('分数百分比', gradeInput(`percentage-${row.dataset.row}`, percentage,
+              'type="number" min="0" max="100" step="any" data-daily-percentage placeholder="选填（0–100%）"'))
+          : '';
+        container.innerHTML = gradeField(format, control, true) + percentField;
       }
       function addRow(row = {}, primary = false) {
         const index = nextRow++;
         const format = row.format || '';
+        const subjectAttributes = primary && course
+          ? 'readonly'
+          : 'placeholder="请输入科目名称"';
         list.insertAdjacentHTML('beforeend', `
           <div class="grade-daily-row" data-row="${index}">
-            ${gradeField(`科目名称 ${index + 1}`, gradeInput(`subject-${index}`, row.subject, `required maxlength="40" data-daily-subject ${primary ? 'readonly' : 'placeholder="请输入科目名称"'}`), true)}
+            ${gradeField(`科目名称 ${index + 1}`, gradeInput(`subject-${index}`, row.subject, `required maxlength="40" data-daily-subject ${subjectAttributes}`), true)}
             <fieldset class="grade-label">
               <legend><span class="grade-required" aria-hidden="true">*</span> 成绩</legend>
               <div class="grade-radio">${['等第', '分数'].map(option => `<label><input type="radio" name="format-${index}" value="${option}" required ${option === format ? 'checked' : ''}> ${option}</label>`).join('')}</div>
@@ -2626,14 +2651,14 @@
             <div data-daily-control></div>
             ${primary ? '' : '<button type="button" class="btn btn-sm" data-remove-subject>移除</button>'}
           </div>`);
-        setDailyValue(list.lastElementChild, format, row.value);
+        setDailyValue(list.lastElementChild, format, row.value, row.percentage);
       }
       list.addEventListener('change', event => {
         if (event.target.type === 'radio') setDailyValue(event.target.closest('.grade-daily-row'), event.target.value);
       });
-      const rows = previous.rows || [{ subject: course.subject }];
+      const rows = previous.rows || [{ subject: course?.subject }];
       form.elements.recordIndex?.addEventListener('change', event => {
-        openDailyGrade(student, group, course, edit, false, Number(event.target.value));
+        openDailyGrade(student, course, false, Number(event.target.value));
       });
       rows.forEach((row, index) => addRow(row, index === 0));
       form.querySelector('[data-add-subject]').addEventListener('click', () => {
@@ -2651,6 +2676,16 @@
 
     let gradeTrigger = null;
     document.addEventListener('click', event => {
+      const dailyButton = event.target.closest('[data-daily-open]');
+      if (dailyButton) {
+        const [id, courseIndex, recordIndex] = dailyButton.dataset.dailyOpen.split(':');
+        const student = STUDENTS.find(item => item.id === id);
+        gradeTrigger = dailyButton.dataset.dailyOpen;
+        gradeDialog.returnValue = '';
+        openDailyGrade(student, student.subjects[Number(courseIndex)], recordIndex === '',
+          recordIndex === '' ? undefined : Number(recordIndex));
+        return;
+      }
       const button = event.target.closest('[data-grade-action]');
       if (!button) return;
       const [stuId, group, index, field] = button.dataset.gradeAction.split(':');
@@ -2661,8 +2696,6 @@
       gradeDialog.returnValue = '';
       if (field === 'start' || field === 'exp') {
         openGradeInfo(student, group, course, field, edit);
-      } else if (field === 'daily' || field === 'daily-add') {
-        openDailyGrade(student, group, course, edit, field === 'daily-add' || !hasScore(course.daily));
       } else {
         const existing = hasRealGrade(group, course);
         if (existing && group === 'competitions') openCompetitionEditor(student, course);
@@ -2676,7 +2709,7 @@
     });
     function focusGradeTrigger() {
       const root = document.getElementById(activeDetail ? 'drawer-body' : 'table-body');
-      const button = [...root.querySelectorAll('[data-grade-action]')].find(el => el.dataset.gradeAction === gradeTrigger);
+      const button = [...root.querySelectorAll('[data-grade-action], [data-daily-open]')].find(el => (el.dataset.gradeAction || el.dataset.dailyOpen) === gradeTrigger);
       button?.focus({ preventScroll: true });
     }
 
