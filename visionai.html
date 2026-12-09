@@ -1953,17 +1953,17 @@
 
       const headCells = activeCols.map(c => {
         if (c.key === 'subjectMatrix') {
-          return `<th id="th-subject-matrix" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 135 : 62), 0)}px;">学科选课与成绩</th>`;
+          return `<th id="th-subject-matrix" class="new-field" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 135 : 62), 0)}px;">学科选课与成绩</th>`;
         }
         if (c.key === 'lang') {
           const langCols = getActiveLangCols();
-          return `<th style="min-width:${142 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">语培科目与成绩</th>`;
+          return `<th class="new-field" style="min-width:${142 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">语培科目与成绩</th>`;
         }
         if (c.key === 'comp') {
           const compCols = getActiveCompCols();
           const wMap = { start: 62, mock: 62, exp: 62, eval: 58, real: 136 };
           const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
-          return `<th style="min-width:${minW}px;">竞赛背提与成绩</th>`;
+          return `<th class="new-field" style="min-width:${minW}px;">竞赛背提与成绩</th>`;
         }
         return `<th${c.isNew ? ' class="new-field"' : ''}${c.source ? ` title="${c.source}"` : ''}>${c.label}</th>`;
       }).join('');
