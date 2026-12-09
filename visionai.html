@@ -379,6 +379,7 @@
       vertical-align: middle;
       white-space: nowrap;
     }
+    table.ledger-table thead th.new-field { background: #fff0a8; }
     table.ledger-table thead th:last-child { border-right: none; }
     table.ledger-table tbody td {
       border-bottom: 1px solid var(--border-light);
@@ -1505,8 +1506,8 @@
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'progress', label: '申请进展', defaultOn: true },
       { key: 'order', label: '规划订单', defaultOn: true },
-      { key: 'referredLeads', label: '已推荐线索数', defaultOn: false, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
-      { key: 'signedLeads', label: '已签约线索数', defaultOn: false, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
+      { key: 'referredLeads', label: '已推荐线索数', defaultOn: false, isNew: true, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
+      { key: 'signedLeads', label: '已签约线索数', defaultOn: false, isNew: true, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
     ];
 
     // Manager columns matching the original Demo's 26 columns (with 选课 + 学科成绩 merged into subjectMatrix)
@@ -1534,8 +1535,8 @@
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'monthlyFollow', label: '当月跟进', defaultOn: true },
-      { key: 'referredLeads', label: '已推荐线索数', defaultOn: true, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
-      { key: 'signedLeads', label: '已签约线索数', defaultOn: true, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
+      { key: 'referredLeads', label: '已推荐线索数', defaultOn: true, isNew: true, source: '会员进度 · 转介绍有效审批通过 · 实时 · 只读' },
+      { key: 'signedLeads', label: '已签约线索数', defaultOn: true, isNew: true, source: '会员进度 · 转介绍线索成交 · 实时 · 只读' }
     ];
 
     function buildDefaultMap(cols) {
@@ -1964,7 +1965,7 @@
           const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
           return `<th style="min-width:${minW}px;">竞赛背提与成绩</th>`;
         }
-        return `<th${c.source ? ` title="${c.source}"` : ''}>${c.label}</th>`;
+        return `<th${c.isNew ? ' class="new-field"' : ''}${c.source ? ` title="${c.source}"` : ''}>${c.label}</th>`;
       }).join('');
 
       document.getElementById('table-head').innerHTML = `
