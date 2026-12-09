@@ -2582,7 +2582,7 @@
       const previous = adding ? {} : records[indexToEdit] || {};
       const recordPicker = !adding && records.length > 1 ? gradeField('历史记录',
         `<select name="recordIndex">${records.map((record, index) =>
-          `<option value="${index}" ${index === indexToEdit ? 'selected' : ''}>${escapeHtml(record.date || '原有记录')} · ${escapeHtml(record.type || record.rows[0].value)}${index === latest ? '（台账展示）' : ''}</option>`).join('')}</select>`, false, true) : '';
+          `<option value="${index}" ${index === indexToEdit ? 'selected' : ''}>${escapeHtml(record.date || '原有记录')} · ${escapeHtml(record.type || record.rows[0].value)}</option>`).join('')}</select>`, false, true) : '';
       const grade = previous.grade || `${student.grade}年级`;
       let nextRow = 0;
       const sameNameCourses = course ? student.subjects.filter(item => item.subject === course.subject) : [];
