@@ -488,13 +488,6 @@
       color: var(--text-3);
     }
     .cell-subhead .c-num { text-align: center; }
-    .comp-month {
-      font-size: 11px;
-      color: var(--text-3);
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-
     .course-stack {
       display: flex;
       flex-direction: column;
@@ -1223,7 +1216,7 @@
       <div class="cfg-group-title">语培矩阵列内显示的成绩口径（当前可用 4 项，无老师评估）</div>
       <div class="cfg-grid" id="cfg-langcols"></div>
 
-      <div class="cfg-group-title">竞赛背提矩阵列内显示的成绩口径（5 项）</div>
+      <div class="cfg-group-title">竞赛背提矩阵列内显示的成绩口径（4 项）</div>
       <div class="cfg-grid" id="cfg-compcols"></div>
 
       <div class="cfg-group-title" id="cfg-main-title">规划师列表展示字段</div>
@@ -1484,11 +1477,10 @@
     ];
 
     const COMPCOL_META = [
-      { key: 'start', label: '起始成绩', source: '前测/入班评估' },
-      { key: 'mock', label: '模考成绩', source: '竞赛阶段模考' },
-      { key: 'exp', label: '期望成绩', source: '目标奖项/分数' },
-      { key: 'eval', label: '评估', source: '老师预估结果' },
-      { key: 'real', label: '实考成绩（奖/分）', source: '展示最好一次的奖项和分数' }
+      { key: 'start', label: '起始成绩', source: '最早排课单或进班单的目前成绩，以学生成绩里的人工更新为准' },
+      { key: 'mock', label: '模考成绩', source: '最新模考报告的当前等第' },
+      { key: 'exp', label: '期望成绩', source: '最早排课单或进班单的期望成绩，以学生成绩里的人工更新为准' },
+      { key: 'real', label: '实考成绩（奖/分）', source: '按竞赛采分字典匹配，展示得分最高的一条实考记录' }
     ];
 
     // Planner columns matching the original Demo's 15 columns (with 选课 + 学科成绩 merged into subjectMatrix)
@@ -1556,7 +1548,7 @@
       filters: { system: '', board: '', subject: '', enroll: '' },
       subCols: { start: true, mock: true, exp: true, eval: true, real: true },
       langCols: { start: true, mock: true, exp: true, real: true },
-      compCols: { start: true, mock: true, exp: true, eval: true, real: true },
+      compCols: { start: true, mock: true, exp: true, real: true },
       plannerCols: buildDefaultMap(PLANNER_COLS),
       managerCols: buildDefaultMap(MANAGER_COLS)
     };
@@ -1601,27 +1593,23 @@
 
     function getActiveCompCols() {
       const list = COMPCOL_META.filter(m => state.compCols[m.key]);
-      return list.length ? list : [COMPCOL_META[4]];
+      return list.length ? list : [COMPCOL_META[3]];
     }
 
     function getCompGridTemplate(compCols) {
-      const widths = { start: '62px', mock: '62px', exp: '62px', eval: '58px', real: '136px' };
+      const widths = { start: '62px', mock: '62px', exp: '62px', real: '136px' };
       return `minmax(168px, 1fr) ${compCols.map(c => widths[c.key]).join(' ')}`;
     }
 
     function bestCompetitionResult(course) {
       const attempts = [course, ...(course.otherResults || [])];
-      const points = value => /^\d+(?:\.\d+)?(?:分)?$/.test(value) ? parseFloat(value) : null;
+      const points = value => /^\d+(?:\.\d+)?(?:分)?$/.test(String(value ?? '').trim()) ? parseFloat(value) : null;
       const index = attempts.reduce((best, attempt, i) => {
         const current = attempts[best];
-        if (Number.isFinite(attempt.awardRank) && Number.isFinite(current.awardRank)) {
-          if (attempt.awardRank !== current.awardRank) return attempt.awardRank > current.awardRank ? i : best;
-        }
         const a = points(attempt.score);
         const b = points(current.score);
-        if (a !== null && b !== null && a !== b) return a > b ? i : best;
-        if (hasScore(attempt.award) !== hasScore(current.award)) return hasScore(attempt.award) ? i : best;
-        return a !== null && b === null ? i : best;
+        if (a !== b) return b === null || (a !== null && a > b) ? i : best;
+        return hasScore(attempt.award) && !hasScore(current.award) ? i : best;
       }, 0);
       return { result: attempts[index], index };
     }
@@ -1846,8 +1834,7 @@
             <div class="course-grid ${cp.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${compTpl};">
               <div class="course-name-box">
                 <span class="tag-state ${cp.enrolled ? '' : 'unpaid'}">${cp.enrolled ? '报课' : '没报课'}</span>
-                <span class="comp-month">${escapeHtml(cp.month)}</span>
-                <span class="course-label" title="${escapeHtml(cp.month)} · ${escapeHtml(cp.name)}">${escapeHtml(cp.name)}</span>
+                <span class="course-label" title="${escapeHtml(cp.name)}">${escapeHtml(cp.name)}</span>
               </div>
               ${compCols.map(cc => `<div class="score-cell">${scoreCell(stu, 'competitions', cp, cc.key)}</div>`).join('')}
             </div>
@@ -1862,7 +1849,7 @@
           return `
             <td>
               <div class="cell-subhead" style="grid-template-columns:${compTpl};">
-                <span>参与月份 · 项目名称</span>
+                <span>项目名称</span>
                 ${compCols.map(cc => `<span class="c-num" title="来源：${cc.source}">${cc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
@@ -1935,7 +1922,7 @@
         }
         if (c.key === 'comp') {
           const compCols = getActiveCompCols();
-          const wMap = { start: 62, mock: 62, exp: 62, eval: 58, real: 136 };
+          const wMap = { start: 62, mock: 62, exp: 62, real: 136 };
           const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
           return `<th class="new-field" style="min-width:${minW}px;">竞赛背提与成绩</th>`;
         }
@@ -2085,27 +2072,25 @@
 
         <div class="drawer-section">
           <div class="drawer-sec-title">
-            <span>竞赛背提与 5 类成绩明细（${listedCompetitions(stu).length} 项）</span>
+            <span>竞赛背提与成绩明细（${listedCompetitions(stu).length} 项）</span>
           </div>
           <table class="detail-tbl">
             <thead>
               <tr>
-                <th>参与月份 · 项目名称</th>
+                <th>项目名称</th>
                 <th>起始成绩</th>
                 <th>模考成绩</th>
                 <th>期望成绩</th>
-                <th>评估</th>
                 <th>实考成绩（奖项 / 分数）</th>
               </tr>
             </thead>
             <tbody>
               ${listedCompetitions(stu).map(cp => `
                 <tr>
-                  <td>${escapeHtml(cp.month)} · ${escapeHtml(cp.name)}</td>
+                  <td>${escapeHtml(cp.name)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'start')}</td>
                   <td>${renderScoreValue(cp.mock)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'exp')}</td>
-                  <td>${renderScoreValue(cp.eval)}</td>
                   <td>${scoreCell(stu, 'competitions', cp, 'real')}</td>
                 </tr>
               `).join('')}
@@ -3489,7 +3474,7 @@
     document.getElementById('btn-reset-config').addEventListener('click', () => {
       state.subCols = { start: true, mock: true, exp: true, eval: true, real: true };
       state.langCols = { start: true, mock: true, exp: true, real: true };
-      state.compCols = { start: true, mock: true, exp: true, eval: true, real: true };
+      state.compCols = { start: true, mock: true, exp: true, real: true };
       state.plannerCols = buildDefaultMap(PLANNER_COLS);
       state.managerCols = buildDefaultMap(MANAGER_COLS);
       renderConfigModal();
