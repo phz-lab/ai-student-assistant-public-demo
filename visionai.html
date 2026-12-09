@@ -1501,7 +1501,7 @@
       { key: 'entryYear', label: '入学年份', defaultOn: true },
       { key: 'target', label: '申请目标', defaultOn: true },
       { key: 'subjectMatrix', label: '学科选课与成绩（合一）', defaultOn: true, locked: true },
-      { key: 'dailyGrades', label: '日常成绩', defaultOn: true },
+      { key: 'dailyGrades', label: '日常成绩', defaultOn: true, isNew: true },
       { key: 'lang', label: '语培成绩', defaultOn: true },
       { key: 'comp', label: '竞赛背提', defaultOn: true },
       { key: 'progress', label: '申请进展', defaultOn: true },
@@ -1881,31 +1881,10 @@
           const enrolled = stu.subjects.filter(c => c.enrolled);
           const unpaid = stu.subjects.filter(c => !c.enrolled);
           const expandUnpaid = state.mode === 'all' || !!state.expandedUnpaid[stu.id];
-          let rowsToRender = [];
-          let unpaidBar = '';
-
-          if (state.mode === 'risk') {
-            rowsToRender = enrolled.filter(isRiskCourse);
-          } else {
-            rowsToRender = [...enrolled];
-            if (unpaid.length > 0) {
-              if (expandUnpaid) {
-                rowsToRender = [...enrolled, ...unpaid];
-              } else {
-                const names = unpaid.map(u => {
-                  const result = academicResult(u);
-                  const realTxt = result ? `（实考 ${escapeHtml(academicScoreText(result))}${result.type ? ` · ${escapeHtml(result.type)}` : ''}）` : '';
-                  return `${u.system}·${u.subject}${realTxt}`;
-                }).join('、');
-                unpaidBar = `
-                  <div class="unpaid-summary">
-                    <span>没报课选课（${unpaid.length}）：${names}</span>
-                    <button type="button" class="link-btn" data-toggle-unpaid="${stu.id}">展开行</button>
-                  </div>
-                `;
-              }
-            }
-          }
+          const rowsToRender = state.mode === 'risk'
+            ? enrolled.filter(isRiskCourse)
+            : expandUnpaid ? [...enrolled, ...unpaid] : enrolled;
+          const canToggle = unpaid.length > 0 && state.mode === 'compact';
 
           const courseRowsHtml = rowsToRender.map(c => `
             <div class="course-grid ${c.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${gridTpl};">
@@ -1917,21 +1896,16 @@
             </div>
           `).join('');
 
-          const unpaidPill = unpaid.length > 0 && state.mode !== 'risk' ? `
-            <button type="button" class="stat-pill clickable ${expandUnpaid ? 'active' : ''}" data-toggle-unpaid="${stu.id}">
-              没报课 ${unpaid.length} 科
-            </button>
-          ` : '';
-
           return `
             <td>
               <div class="cell-subhead" style="grid-template-columns:${gridTpl};">
                 <span>体系 · 考试局 · 科目</span>
                 ${subCols.map(sc => `<span class="c-num" title="来源：${sc.source}">${sc.label}</span>`).join('')}
               </div>
-              <div class="course-stack">${courseRowsHtml}${unpaidBar}</div>
+              <div class="course-stack">${courseRowsHtml}</div>
               <div class="cell-foot">
-                ${unpaid.length > 0 && expandUnpaid ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}">收起</button>` : ''}
+                ${canToggle ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}" aria-expanded="${expandUnpaid}">
+                  ${expandUnpaid ? '收起' : '展开'}</button>` : ''}
                 <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
               </div>
             </td>
@@ -2004,15 +1978,8 @@
         btn.addEventListener('click', () => {
           const id = btn.dataset.toggleUnpaid;
           state.expandedUnpaid[id] = !state.expandedUnpaid[id];
-          document.getElementById('btn-jump-subj').addEventListener('click', () => {
-      const box = document.querySelector('.table-scroll');
-      const th = document.getElementById('th-subject-matrix');
-      if (box && th) {
-        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
-      }
-    });
-
-    renderTable();
+          renderTable();
+          document.querySelector(`[data-toggle-unpaid="${id}"]`)?.focus({ preventScroll: true });
         });
       });
       document.querySelectorAll('[data-toggle-unpaid-lang]').forEach(btn => {
