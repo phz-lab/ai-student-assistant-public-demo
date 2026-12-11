@@ -720,6 +720,15 @@
       justify-content: space-between;
     }
     .drawer-title { font-size: 15px; font-weight: 600; }
+    .edit-workbench-note {
+      display: block;
+      color: var(--text-2);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #ledger-edit-workbench { margin: 0 0 8px; }
+    .drawer-header .edit-workbench-note { margin-top: 3px; }
+    .real-entry-head { flex-wrap: wrap; }
     .drawer-body {
       padding: 16px 20px;
       overflow-y: auto;
@@ -1146,6 +1155,8 @@
             </div>
           </div>
 
+          <p class="edit-workbench-note" id="ledger-edit-workbench" aria-live="polite"></p>
+
           <div class="filter-panel" id="filter-panel">
             <label class="filter-field">
               考试体系
@@ -1198,7 +1209,10 @@
   <!-- Detail Slide-over Drawer -->
   <aside class="drawer" id="detail-drawer" inert aria-labelledby="drawer-title">
     <div class="drawer-header">
-      <div class="drawer-title" id="drawer-title">学生明细</div>
+      <div>
+        <div class="drawer-title" id="drawer-title">学生明细</div>
+        <span class="edit-workbench-note" id="detail-edit-workbench"></span>
+      </div>
       <button type="button" class="btn btn-sm" id="btn-close-drawer">关闭</button>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
@@ -1237,7 +1251,10 @@
 
   <dialog class="grade-dialog" id="grade-dialog" aria-labelledby="grade-title">
     <div class="drawer-header">
-      <h2 class="drawer-title" id="grade-title"></h2>
+      <div>
+        <h2 class="drawer-title" id="grade-title"></h2>
+        <span class="edit-workbench-note" id="grade-edit-workbench"></span>
+      </div>
       <button type="button" class="btn btn-sm" data-grade-close aria-label="关闭">×</button>
     </div>
     <div class="grade-content" id="grade-content"></div>
@@ -1902,7 +1919,16 @@
       }
     }
 
+    function gradeWorkbench() {
+      return state.role === 'planner' ? '留学工作台' : '班主任工作台';
+    }
+
+    function gradeWorkbenchHint() {
+      return `新增／编辑去向 · ${gradeWorkbench()}（演示）`;
+    }
+
     function renderTable() {
+      document.getElementById('ledger-edit-workbench').textContent = gradeWorkbenchHint();
       const subCols = getActiveSubCols();
       const gridTpl = getGridTemplate(subCols);
       const roleMeta = getRoleColsMeta();
@@ -2001,6 +2027,7 @@
     function openDrawer(stuId) {
       const stu = STUDENTS.find(s => s.id === stuId);
       if (!stu) return;
+      document.getElementById('detail-edit-workbench').textContent = gradeWorkbenchHint();
       document.getElementById('drawer-title').textContent = `${stu.name}（${stu.code}）· 选课与全量成绩明细`;
 
       const renderSubRows = rows => rows.map(c => `
@@ -2293,11 +2320,11 @@
       const value = field === 'real' ? renderRealScore(group, course) : renderScoreValue(course[field]);
       if (field === 'start' || field === 'exp') {
         const label = field === 'start' ? '起始成绩' : '期望成绩';
-        return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label}">${value}</button>`;
+        return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label} · ${gradeWorkbench()}（演示）">${value}</button>`;
       }
       if (field !== 'real') return value;
       const action = hasRealGrade(group, course) ? '编辑' : '新增';
-      return `<span class="grade-cell">${value}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}">${action}</button></span>`;
+      return `<span class="grade-cell">${value}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}" title="${gradeWorkbench()}（演示）">${action}</button></span>`;
     }
 
     function sampleDailyRecord(course) {
@@ -2335,12 +2362,12 @@
           <td>${escapeHtml(record.type || '—')}</td>
           <td>${renderScoreValue(row.value)}</td>
           <td>${renderScoreValue(percentage)}</td>
-          <td><button type="button" class="link-btn" data-daily-open="${action}"
+          <td><button type="button" class="link-btn" data-daily-open="${action}" title="${gradeWorkbench()}（演示）"
             aria-label="编辑日常成绩 · ${escapeHtml(row.subject)}${record.date ? ` · ${escapeHtml(record.date)}` : ''}">编辑</button></td>
         </tr>`;
       })).join('');
       return `
-        <div class="daily-table-actions"><button type="button" class="link-btn" data-daily-open="${student.id}:-1:">＋ 新增日常成绩</button></div>
+        <div class="daily-table-actions"><button type="button" class="link-btn" data-daily-open="${student.id}:-1:" title="${gradeWorkbench()}（演示）">＋ 新增日常成绩</button></div>
         <div class="daily-table-scroll" tabindex="0" role="region" aria-label="${escapeHtml(student.name)}的日常成绩">
           <table class="daily-table" aria-label="日常成绩">
             <thead><tr>
@@ -2372,6 +2399,7 @@
 
     function showGradeView(title, side, html) {
       document.getElementById('grade-title').textContent = title;
+      document.getElementById('grade-edit-workbench').textContent = `${gradeWorkbench()}（演示）`;
       gradeDialog.classList.toggle('is-side', side);
       gradeDialog.classList.remove('is-daily', 'is-competition');
       gradeContent.innerHTML = html;
@@ -2742,7 +2770,7 @@
     function openRealEditPage(student, group, course) {
       const id = gradeActionId(student, group, course);
       const realEdit = gradeEdits[id]?.real?.entryOwner || id;
-      history.pushState({ realEdit, selected: id }, '', '#real-score');
+      history.pushState({ realEdit, selected: id, role: state.role }, '', '#real-score');
       restoreRealEditPage(history.state);
     }
 
@@ -2750,6 +2778,7 @@
       const [id, group, index] = route.realEdit.split(':');
       const student = STUDENTS.find(item => item.id === id);
       if (!student?.[group]?.[index]) return;
+      if (route.role === 'planner' || route.role === 'manager') setLedgerRole(route.role);
       const selectedIndex = Number(route.selected?.split(':')[2] ?? index);
       if (group === 'languages') renderLanguageEditor(student, student[group][index]);
       else renderRealEditPage(student, group, student[group][index], student[group][selectedIndex]);
@@ -2798,6 +2827,7 @@
         <div class="real-entry-head">
           <button type="button" class="link-btn" data-return-ledger>← 返回</button>
           <h1 tabindex="-1">分数录入</h1>
+          <span class="edit-workbench-note">${gradeWorkbench()}（演示）</span>
         </div>
         <form class="real-entry-form">
           <section class="real-entry-section">
@@ -3113,6 +3143,7 @@
         <div class="real-entry-head">
           <button type="button" class="link-btn" data-return-ledger>← 返回</button>
           <h1 tabindex="-1">分数录入</h1>
+          <span class="edit-workbench-note">${gradeWorkbench()}（演示）</span>
         </div>
         <form class="real-entry-form">
           <section class="real-entry-section">
@@ -3408,25 +3439,21 @@
       }
     });
 
-    // Event bindings
-    document.querySelectorAll('#role-tabs .tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#role-tabs .tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.role = btn.dataset.role;
-        document.getElementById('view-title').textContent = state.role === 'planner' ? '规划师 · 学生档案' : '学管师 · 学生档案';
-        document.getElementById('sub-tabs').style.display = state.role === 'planner' ? 'flex' : 'none';
-        document.getElementById('manager-scope').style.display = state.role === 'manager' ? 'inline-flex' : 'none';
-        document.getElementById('btn-jump-subj').addEventListener('click', () => {
-      const box = document.querySelector('.table-scroll');
-      const th = document.getElementById('th-subject-matrix');
-      if (box && th) {
-        box.scrollTo({ left: Math.max(0, th.offsetLeft - 120), behavior: 'smooth' });
-      }
-    });
-
-    renderTable();
+    function setLedgerRole(role) {
+      if (state.role === role) return;
+      state.role = role;
+      document.querySelectorAll('#role-tabs .tab-btn').forEach(button => {
+        button.classList.toggle('active', button.dataset.role === role);
       });
+      document.getElementById('view-title').textContent = role === 'planner' ? '规划师 · 学生档案' : '学管师 · 学生档案';
+      document.getElementById('sub-tabs').style.display = role === 'planner' ? 'flex' : 'none';
+      document.getElementById('manager-scope').style.display = role === 'manager' ? 'inline-flex' : 'none';
+      renderTable();
+    }
+
+    // Event bindings
+    document.querySelectorAll('#role-tabs .tab-btn').forEach(button => {
+      button.addEventListener('click', () => setLedgerRole(button.dataset.role));
     });
 
     document.querySelectorAll('#manager-scope .seg-btn').forEach(btn => {
