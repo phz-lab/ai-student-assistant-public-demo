@@ -606,10 +606,29 @@
       font-weight: 600;
     }
 
-    .grade-section-heading {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    .grade-section-toggle { display: flex; justify-content: flex-end; margin-bottom: 3px; }
+    .ledger-column-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .column-filter-button {
+      display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0;
+      border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-2); cursor: pointer;
     }
-    .grade-section-heading .link-btn { flex: none; }
+    .column-filter-button::before {
+      content: ''; width: 13px; height: 13px; background: currentColor;
+      clip-path: polygon(0 8%, 100% 8%, 63% 53%, 63% 88%, 38% 100%, 38% 53%);
+    }
+    .column-filter-button:hover, .column-filter-button[aria-pressed="true"] {
+      color: var(--primary); background: var(--primary-bg); border-color: var(--primary-border);
+    }
+    .column-filter-dialog {
+      position: fixed; margin: 0; width: min(310px, calc(100vw - 16px)); padding: 14px;
+      border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 28px #18263a24; color: var(--text-1);
+    }
+    .column-filter-dialog::backdrop { background: transparent; }
+    .column-filter-dialog h2 { font-size: 15px; margin: 0 0 7px; }
+    .column-filter-dialog label { display: block; font-size: 12px; color: var(--text-2); }
+    .column-filter-dialog input { width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 5px; margin-top: 5px; }
+    .column-filter-dialog .grade-foot { margin-top: 9px; padding: 8px 0 0; }
+    .daily-workbench-label { color: var(--text-2); font-size: 11px; margin-left: 5px; }
     .grade-info-page .grade-body { padding: 18px 24px; }
     .grade-info-page .grade-foot { padding: 12px 24px; }
 
@@ -1260,6 +1279,16 @@
     <div class="grade-content" id="grade-content"></div>
   </dialog>
 
+  <dialog class="column-filter-dialog" id="column-filter-dialog" aria-labelledby="column-filter-title">
+    <form id="column-filter-form">
+      <h2 id="column-filter-title"></h2>
+      <label>包含关键词<input name="query" type="search" maxlength="80" autocomplete="off" placeholder="输入关键词"></label>
+      <div class="grade-foot">
+        <button type="button" class="btn btn-sm" id="clear-column-filter">清除</button>
+        <button type="submit" class="btn btn-sm btn-primary">应用筛选</button>
+      </div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status"></div>
 
   <script>
@@ -1564,6 +1593,7 @@
       expandedLangSub: {},
       expandedComp: {},
       filters: { system: '', board: '', subject: '', enroll: '' },
+      columnFilters: {},
       subCols: { start: true, mock: true, exp: true, eval: true, real: true },
       langCols: { start: true, mock: true, exp: true, real: true },
       compCols: { start: true, mock: true, exp: true, real: true },
@@ -1700,9 +1730,40 @@
       return (b - a) >= 10;
     }
 
-    function filterStudents() {
+    function columnValues(student, key) {
+      if (key === 'dailyGrades') {
+        return [null, ...student.subjects].flatMap(course => dailyRecords(student, course)).flatMap(record =>
+          record.rows.map(row => [record.grade, record.date, row.subject, record.category, record.type,
+            scoreText(row.value) || '--', hasScore(row.percentage) ? `${row.percentage}%` : '--'].join(' ')));
+      }
+      const gradeValues = row => ['start', 'mock', 'exp'].map(field => scoreText(row[field]) || '--');
+      if (key === 'subjectMatrix') {
+        return student.subjects.map(row => {
+          const real = academicResult(row);
+          return [row.system, row.board, row.subject, row.enrolled ? '报课' : '没报课',
+            ...gradeValues(row), scoreText(row.eval) || '--', real ? academicScoreText(real) : '--'].join(' ');
+        });
+      }
+      if (key === 'lang') {
+        return student.languages.map(row => [row.exam, row.skill, row.enrolled ? '报课' : '没报课',
+          ...gradeValues(row), scoreText(row.real) || '--'].join(' '));
+      }
+      if (key === 'comp') {
+        return listedCompetitions(student).map(row => {
+          const { result } = bestCompetitionResult(row);
+          return [row.name, row.enrolled ? '报课' : '没报课', ...gradeValues(row), scoreText(result.award),
+            scoreText(result.score) || '--'].join(' ');
+        });
+      }
+      return [String(student[key] ?? '')];
+    }
+
+    function filterStudents(activeCols) {
       const { system, board, subject, enroll } = state.filters;
       const kw = subject.trim().toLowerCase();
+      const columnFilters = ['name', ...activeCols.map(column => column.key)]
+        .filter(key => state.columnFilters[key])
+        .map(key => [key, state.columnFilters[key].toLowerCase().split(/\s+/)]);
       return STUDENTS.filter(stu => {
         const matchSubj = stu.subjects.some(c => {
           if (system && c.system !== system) return false;
@@ -1714,7 +1775,8 @@
         if (enroll === 'enrolled' && !stu.subjects.some(c => c.enrolled)) return false;
         if (enroll === 'has-unpaid' && !stu.subjects.some(c => !c.enrolled)) return false;
         if (state.mode === 'risk' && !stu.subjects.some(isRiskCourse)) return false;
-        return true;
+        return columnFilters.every(([key, terms]) => columnValues(stu, key).some(value =>
+          terms.every(term => value.toLowerCase().includes(term))));
       });
     }
 
@@ -1727,7 +1789,7 @@
     }
 
     function unpaidToggle(studentId, attribute, expanded) {
-      return `<button type="button" class="link-btn" ${attribute}="${studentId}" aria-expanded="${expanded}">${expanded ? '收起' : '展开'}</button>`;
+      return `<div class="grade-section-toggle"><button type="button" class="link-btn" ${attribute}="${studentId}" aria-expanded="${expanded}">${expanded ? '收起' : '展开'}</button></div>`;
     }
 
     function renderCell(colKey, stu, subCols, gridTpl) {
@@ -1803,8 +1865,9 @@
 
           return `
             <td>
+              ${unpaidPillL}
               <div class="cell-subhead" style="grid-template-columns:${langTpl};">
-                <span class="grade-section-heading">考试 · 单项科目${unpaidPillL}</span>
+                <span>考试 · 单项科目</span>
                 ${langCols.map(lc => `<span class="c-num" title="来源：${lc.source}">${lc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
@@ -1858,8 +1921,9 @@
 
           return `
             <td>
+              ${unpaidPillC}
               <div class="cell-subhead" style="grid-template-columns:${compTpl};">
-                <span class="grade-section-heading">项目名称${unpaidPillC}</span>
+                <span>项目名称</span>
                 ${compCols.map(cc => `<span class="c-num" title="来源：${cc.source}">${cc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
@@ -1890,8 +1954,9 @@
 
           return `
             <td>
+              ${canToggle ? unpaidToggle(stu.id, 'data-toggle-unpaid', expandUnpaid) : ''}
               <div class="cell-subhead" style="grid-template-columns:${gridTpl};">
-                <span class="grade-section-heading">体系 · 考试局 · 科目${canToggle ? unpaidToggle(stu.id, 'data-toggle-unpaid', expandUnpaid) : ''}</span>
+                <span>体系 · 考试局 · 科目</span>
                 ${subCols.map(sc => `<span class="c-num" title="来源：${sc.source}">${sc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${courseRowsHtml}</div>
@@ -1910,6 +1975,13 @@
       return `新增／编辑去向 · ${gradeWorkbench()}（演示）`;
     }
 
+    function columnHeading(key, label) {
+      const query = state.columnFilters[key];
+      return `<div class="ledger-column-heading"><span>${label}</span>
+        <button type="button" class="column-filter-button" data-column-filter="${key}"
+          title="${escapeHtml(query ? '当前筛选 ' + query : '筛选' + label)}" aria-label="筛选${label}" aria-pressed="${Boolean(query)}" aria-haspopup="dialog"></button></div>`;
+    }
+
     function renderTable() {
       document.getElementById('ledger-edit-workbench').textContent = gradeWorkbenchHint();
       const subCols = getActiveSubCols();
@@ -1923,30 +1995,30 @@
 
       const headCells = activeCols.map(c => {
         if (c.key === 'subjectMatrix') {
-          return `<th id="th-subject-matrix" class="new-field" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 135 : 62), 0)}px;">学科选课与成绩</th>`;
+          return `<th id="th-subject-matrix" class="new-field" style="min-width:${225 + subCols.reduce((width, col) => width + (col.key === 'real' ? 135 : 62), 0)}px;">${columnHeading('subjectMatrix', '学科选课与成绩')}</th>`;
         }
         if (c.key === 'lang') {
           const langCols = getActiveLangCols();
-          return `<th class="new-field" style="min-width:${142 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">语培科目与成绩</th>`;
+          return `<th class="new-field" style="min-width:${142 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">${columnHeading('lang', '语培科目与成绩')}</th>`;
         }
         if (c.key === 'comp') {
           const compCols = getActiveCompCols();
           const wMap = { start: 62, mock: 62, exp: 62, real: 136 };
           const minW = 188 + compCols.reduce((a, b) => a + wMap[b.key], 0);
-          return `<th class="new-field" style="min-width:${minW}px;">竞赛背提与成绩</th>`;
+          return `<th class="new-field" style="min-width:${minW}px;">${columnHeading('comp', '竞赛背提与成绩')}</th>`;
         }
-        return `<th${c.isNew ? ' class="new-field"' : ''}${c.source ? ` title="${c.source}"` : ''}>${c.label}</th>`;
+        return `<th${c.isNew ? ' class="new-field"' : ''}${c.source ? ` title="${c.source}"` : ''}>${columnHeading(c.key, c.label)}</th>`;
       }).join('');
 
       document.getElementById('table-head').innerHTML = `
         <tr>
-          <th class="sticky-left" style="min-width:104px;">学生姓名</th>
+          <th class="sticky-left" style="min-width:104px;">${columnHeading('name', '学生姓名')}</th>
           ${headCells}
           <th class="sticky-right" style="min-width:92px;">操作</th>
         </tr>
       `;
 
-      const list = filterStudents();
+      const list = filterStudents(activeCols);
       document.getElementById('row-count').textContent = `共 ${list.length} 位学生 · 左右滑动查看全部 ${totalColCount} 列`;
 
       if (!list.length) {
@@ -2347,7 +2419,7 @@
         </tr>`;
       })).join('');
       return `
-        <div class="daily-table-actions"><button type="button" class="link-btn" data-daily-open="${student.id}:-1:" title="${gradeWorkbench()}（演示）">＋ 新增日常成绩</button></div>
+        <div class="daily-table-actions"><button type="button" class="link-btn" data-daily-open="${student.id}:-1:" title="${gradeWorkbench()}（演示）">＋ 新增日常成绩 <small class="daily-workbench-label">前往${gradeWorkbench()}</small></button></div>
         <div class="daily-table-scroll" tabindex="0" role="region" aria-label="${escapeHtml(student.name)}的日常成绩">
           <table class="daily-table" aria-label="日常成绩">
             <thead><tr>
@@ -2645,8 +2717,8 @@
         const saved = { ...current, history };
         if (course) saveGrade(student, 'subjects', course, 'daily', saved);
         else persistGradeEdits({ ...gradeEdits, [studentDailyKey(student)]: saved });
-      });
-      gradeDialog.classList.add('is-daily');
+      }, adding);
+      if (!adding) gradeDialog.classList.add('is-daily');
       const list = form.querySelector('.grade-daily-rows');
       const gradeLevels = ['A*', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'U', '9', '8', '7', '6', '5', '4', '3', '2', '1'];
       function setDailyValue(row, format, value = '', percentage = '') {
@@ -2712,8 +2784,12 @@
         const student = STUDENTS.find(item => item.id === id);
         gradeTrigger = dailyButton.dataset.dailyOpen;
         gradeDialog.returnValue = '';
-        openDailyGrade(student, student.subjects[Number(courseIndex)], recordIndex === '',
-          recordIndex === '' ? undefined : Number(recordIndex));
+        if (recordIndex === '') {
+          history.pushState({ dailyAdd: id, role: state.role }, '', '#daily-add');
+          restoreRealEditPage(history.state);
+        } else {
+          openDailyGrade(student, student.subjects[Number(courseIndex)], false, Number(recordIndex));
+        }
         return;
       }
       const button = event.target.closest('[data-grade-action]');
@@ -2778,10 +2854,15 @@
     }
 
     function restoreRealEditPage(route) {
+      if (route.role === 'planner' || route.role === 'manager') setLedgerRole(route.role);
+      if (route.dailyAdd) {
+        const student = STUDENTS.find(item => item.id === route.dailyAdd);
+        if (student) openDailyGrade(student, null, true);
+        return;
+      }
       const [id, group, index] = route.realEdit.split(':');
       const student = STUDENTS.find(item => item.id === id);
       if (!student?.[group]?.[index]) return;
-      if (route.role === 'planner' || route.role === 'manager') setLedgerRole(route.role);
       if (route.scoreField === 'start' || route.scoreField === 'exp') {
         const course = student[group][index];
         openGradeInfo(student, group, course, route.scoreField, gradeEdits[route.realEdit] || {});
@@ -3428,7 +3509,7 @@
     }
 
     window.addEventListener('popstate', event => {
-      if (event.state?.realEdit) {
+      if (event.state?.realEdit || event.state?.dailyAdd) {
         restoreRealEditPage(event.state);
       } else if (realPageState) {
         const { detail, detailScroll, pageScroll, saved } = realPageState;
@@ -3487,8 +3568,49 @@
       document.getElementById('filter-panel').classList.toggle('open');
     });
 
+    const columnFilterDialog = document.getElementById('column-filter-dialog');
+    const columnFilterForm = document.getElementById('column-filter-form');
+    const tableHead = document.getElementById('table-head');
+    let activeFilterKey;
+    tableHead.addEventListener('click', event => {
+      const button = event.target.closest('[data-column-filter]');
+      if (!button) return;
+      activeFilterKey = button.dataset.columnFilter;
+      document.getElementById('column-filter-title').textContent = button.getAttribute('aria-label');
+      columnFilterForm.elements.query.value = state.columnFilters[activeFilterKey] || '';
+      columnFilterDialog.showModal();
+      const rect = button.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.right - columnFilterDialog.offsetWidth, window.innerWidth - columnFilterDialog.offsetWidth - 8));
+      const top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - columnFilterDialog.offsetHeight - 8));
+      Object.assign(columnFilterDialog.style, { left: `${left}px`, top: `${top}px` });
+      columnFilterForm.elements.query.focus();
+    });
+
+    columnFilterDialog.addEventListener('click', event => {
+      if (event.target !== columnFilterDialog) return;
+      const rect = columnFilterDialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+        columnFilterDialog.close();
+      }
+    });
+
+    function applyColumnFilter(query) {
+      if (query) state.columnFilters[activeFilterKey] = query;
+      else delete state.columnFilters[activeFilterKey];
+      columnFilterDialog.close();
+      renderTable();
+      tableHead.querySelector(`[data-column-filter="${activeFilterKey}"]`)?.focus({ preventScroll: true });
+    }
+
+    columnFilterForm.addEventListener('submit', event => {
+      event.preventDefault();
+      applyColumnFilter(columnFilterForm.elements.query.value.trim());
+    });
+    document.getElementById('clear-column-filter').addEventListener('click', () => applyColumnFilter(''));
+
     document.getElementById('btn-clear-filter').addEventListener('click', () => {
       state.filters = { system: '', board: '', subject: '', enroll: '' };
+      state.columnFilters = {};
       document.getElementById('f-system').value = '';
       document.getElementById('f-board').value = '';
       document.getElementById('f-subject').value = '';
@@ -3580,7 +3702,7 @@
     });
 
     renderTable();
-    if (history.state?.realEdit && ['#real-score', '#current-expected'].includes(location.hash)) {
+    if ((history.state?.realEdit || history.state?.dailyAdd) && ['#real-score', '#current-expected', '#daily-add'].includes(location.hash)) {
       restoreRealEditPage(history.state);
     }
   </script>
