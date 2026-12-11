@@ -606,12 +606,12 @@
       font-weight: 600;
     }
 
-    .cell-foot {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      margin-top: 6px;
+    .grade-section-heading {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
+    .grade-section-heading .link-btn { flex: none; }
+    .grade-info-page .grade-body { padding: 18px 24px; }
+    .grade-info-page .grade-foot { padding: 12px 24px; }
 
     .unpaid-summary {
       display: flex;
@@ -1726,6 +1726,10 @@
       return state.role === 'planner' ? state.plannerCols : state.managerCols;
     }
 
+    function unpaidToggle(studentId, attribute, expanded) {
+      return `<button type="button" class="link-btn" ${attribute}="${studentId}" aria-expanded="${expanded}">${expanded ? '收起' : '展开'}</button>`;
+    }
+
     function renderCell(colKey, stu, subCols, gridTpl) {
       switch (colKey) {
         case 'code': return `<td class="nowrap">${stu.code}</td>`;
@@ -1778,7 +1782,6 @@
                 unpaidBarL = `
                   <div class="unpaid-summary">
                     <span>没报课单项（${unpaidL.length}）：${namesL}</span>
-                    <button type="button" class="link-btn" data-toggle-unpaid-lang="${stu.id}">展开行</button>
                   </div>
                 `;
               }
@@ -1795,23 +1798,16 @@
             </div>
           `).join('') : '<div class="unpaid-summary"><span>当前无已报课的语培预警</span></div>';
 
-          const unpaidPillL = unpaidL.length > 0 && enrolledL.length > 0 && state.mode !== 'risk' ? `
-            <button type="button" class="stat-pill clickable ${expandUnpaidL ? 'active' : ''}" data-toggle-unpaid-lang="${stu.id}">
-              没报课 ${unpaidL.length} 项
-            </button>
-          ` : '';
+          const unpaidPillL = state.mode === 'compact' && unpaidL.length && enrolledL.length
+            ? unpaidToggle(stu.id, 'data-toggle-unpaid-lang', expandUnpaidL) : '';
 
           return `
             <td>
               <div class="cell-subhead" style="grid-template-columns:${langTpl};">
-                <span>考试 · 单项科目</span>
+                <span class="grade-section-heading">考试 · 单项科目${unpaidPillL}</span>
                 ${langCols.map(lc => `<span class="c-num" title="来源：${lc.source}">${lc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
-              <div class="cell-foot">
-                ${unpaidL.length > 0 && enrolledL.length > 0 && expandUnpaidL ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid-lang="${stu.id}">收起</button>` : ''}
-                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
-              </div>
             </td>
           `;
         }
@@ -1841,7 +1837,6 @@
                 moreBarC = `
                   <div class="unpaid-summary">
                     <span>没报课项目（${unpaidC.length}）：${namesC}</span>
-                    <button type="button" class="link-btn" data-toggle-comp="${stu.id}">展开行</button>
                   </div>
                 `;
               }
@@ -1858,23 +1853,16 @@
             </div>
           `).join('') : '<div class="unpaid-summary"><span>当前无已报课的竞赛预警</span></div>';
 
-          const unpaidPillC = unpaidC.length > 0 && enrolledC.length > 0 && state.mode !== 'risk' ? `
-            <button type="button" class="stat-pill clickable ${isExpC ? 'active' : ''}" data-toggle-comp="${stu.id}">
-              没报课 ${unpaidC.length}
-            </button>
-          ` : '';
+          const unpaidPillC = state.mode === 'compact' && unpaidC.length && enrolledC.length
+            ? unpaidToggle(stu.id, 'data-toggle-comp', isExpC) : '';
 
           return `
             <td>
               <div class="cell-subhead" style="grid-template-columns:${compTpl};">
-                <span>项目名称</span>
+                <span class="grade-section-heading">项目名称${unpaidPillC}</span>
                 ${compCols.map(cc => `<span class="c-num" title="来源：${cc.source}">${cc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
-              <div class="cell-foot">
-                ${unpaidC.length > 0 && enrolledC.length > 0 && isExpC ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-comp="${stu.id}">收起</button>` : ''}
-                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
-              </div>
             </td>
           `;
         }
@@ -1903,15 +1891,10 @@
           return `
             <td>
               <div class="cell-subhead" style="grid-template-columns:${gridTpl};">
-                <span>体系 · 考试局 · 科目</span>
+                <span class="grade-section-heading">体系 · 考试局 · 科目${canToggle ? unpaidToggle(stu.id, 'data-toggle-unpaid', expandUnpaid) : ''}</span>
                 ${subCols.map(sc => `<span class="c-num" title="来源：${sc.source}">${sc.label}</span>`).join('')}
               </div>
               <div class="course-stack">${courseRowsHtml}</div>
-              <div class="cell-foot">
-                ${canToggle ? `<button type="button" class="link-btn" style="margin-right:10px;color:var(--text-3);" data-toggle-unpaid="${stu.id}" aria-expanded="${expandUnpaid}">
-                  ${expandUnpaid ? '收起' : '展开'}</button>` : ''}
-                <button type="button" class="link-btn" data-open-drawer="${stu.id}">查看明细 &gt;</button>
-              </div>
             </td>
           `;
         }
@@ -2015,9 +1998,6 @@
           state.expandedComp[id] = !state.expandedComp[id];
           renderTable();
         });
-      });
-      document.querySelectorAll('[data-open-drawer]').forEach(btn => {
-        btn.addEventListener('click', () => openDrawer(btn.dataset.openDrawer));
       });
       document.querySelectorAll('[data-plan]').forEach(btn => {
         btn.addEventListener('click', () => showToast(`已打开 ${btn.dataset.plan} 的服务计划`));
@@ -2406,22 +2386,44 @@
       if (!gradeDialog.open) gradeDialog.showModal();
     }
 
-    function showGradeForm(title, side, body, save) {
-      showGradeView(title, side, `
+    function showGradeForm(title, side, body, save, fullPage = false) {
+      const markup = `
         <form class="grade-form">
           <div class="grade-body">${body}<p class="grade-error" role="alert"></p></div>
           <div class="grade-foot">
             <button class="btn" type="button" data-grade-close>取消</button>
             <button class="btn btn-primary" type="submit">确定</button>
           </div>
-        </form>`);
-      const form = gradeContent.querySelector('form');
+        </form>`;
+      if (fullPage) {
+        enterRealEditPage();
+        realEditPage.innerHTML = `
+          <div class="real-entry-head">
+            <button type="button" class="link-btn" data-grade-close>← 返回</button>
+            <h1>${title}</h1>
+            <span class="edit-workbench-note">${gradeWorkbench()}（演示）</span>
+          </div>
+          <section class="grade-info-page">${markup}</section>`;
+        realEditPage.querySelectorAll('[data-grade-close]').forEach(button => {
+          button.addEventListener('click', () => history.back());
+        });
+        window.scrollTo(0, 0);
+      } else {
+        showGradeView(title, side, markup);
+      }
+      const form = (fullPage ? realEditPage : gradeContent).querySelector('form');
       form.addEventListener('submit', event => {
         event.preventDefault();
         const error = form.querySelector('.grade-body > .grade-error');
         error.textContent = '';
         try {
-          if (save(new FormData(form)) !== false) gradeDialog.close('saved');
+          if (save(new FormData(form)) === false) return;
+          if (fullPage) {
+            realPageState.saved = true;
+            history.back();
+          } else {
+            gradeDialog.close('saved');
+          }
         } catch (failure) {
           error.textContent = failure.message;
           error.scrollIntoView({ block: 'nearest' });
@@ -2458,13 +2460,13 @@
       const [system, board, subject] = examContext(group, course);
       const id = gradeActionId(student, group, course);
       let files = [...(gradeFiles.get(id) || [])];
-      const form = showGradeForm('编辑成绩信息', false, `
+      const form = showGradeForm('目前和期望成绩', false, `
         <p class="grade-context">${escapeHtml(student.name)}</p>
         <div class="grade-grid">
           ${gradeField('考试体系', gradeInput('system', system, 'readonly'), true)}
           ${gradeField('考试局', gradeInput('board', board || '—', 'readonly'))}
           ${gradeField('采分科目', gradeInput('subject', subject, 'readonly'))}
-          ${countedInput('start', '起始成绩', course.start)}
+          ${countedInput('start', '目前成绩', course.start)}
           ${countedInput('exp', '期望成绩', course.exp)}
           ${gradeField('备注', `<textarea name="note" maxlength="500" placeholder="请输入备注" data-grade-count>${escapeHtml(edit.info?.note)}</textarea>
             <small class="grade-counter" aria-hidden="true">${(edit.info?.note || '').length}/500</small>`, false, true)}
@@ -2479,7 +2481,7 @@
         </div>`, data => {
         saveGrade(student, group, course, 'info', { start: data.get('start').trim(), exp: data.get('exp').trim(), note: data.get('note').trim() });
         gradeFiles.set(id, files);
-      });
+      }, true);
       const picker = form.elements.files;
       const drop = form.querySelector('.grade-drop');
       const fileList = form.querySelector('.grade-file-list');
@@ -2723,7 +2725,8 @@
       gradeTrigger = button.dataset.gradeAction;
       gradeDialog.returnValue = '';
       if (field === 'start' || field === 'exp') {
-        openGradeInfo(student, group, course, field, edit);
+        history.pushState({ realEdit: gradeActionId(student, group, course), scoreField: field, role: state.role }, '', '#current-expected');
+        restoreRealEditPage(history.state);
       } else {
         const existing = hasRealGrade(group, course);
         if (existing && group === 'competitions') openCompetitionEditor(student, course);
@@ -2779,6 +2782,11 @@
       const student = STUDENTS.find(item => item.id === id);
       if (!student?.[group]?.[index]) return;
       if (route.role === 'planner' || route.role === 'manager') setLedgerRole(route.role);
+      if (route.scoreField === 'start' || route.scoreField === 'exp') {
+        const course = student[group][index];
+        openGradeInfo(student, group, course, route.scoreField, gradeEdits[route.realEdit] || {});
+        return;
+      }
       const selectedIndex = Number(route.selected?.split(':')[2] ?? index);
       if (group === 'languages') renderLanguageEditor(student, student[group][index]);
       else renderRealEditPage(student, group, student[group][index], student[group][selectedIndex]);
@@ -3572,7 +3580,7 @@
     });
 
     renderTable();
-    if (history.state?.realEdit && location.hash === '#real-score') {
+    if (history.state?.realEdit && ['#real-score', '#current-expected'].includes(location.hash)) {
       restoreRealEditPage(history.state);
     }
   </script>
