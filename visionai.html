@@ -3722,7 +3722,7 @@
 #mapMain .detail-tbl{min-width:780px;font-size:13px}
 #mapMain .detail-tbl :is(th,td){padding:14px 12px}
 #mapMain tbody tr:hover{background:#f7faff}
-#mapMain .detail-tbl td:last-child{white-space:nowrap}
+#mapMain .detail-tbl th,#mapMain .detail-tbl td:last-child{white-space:nowrap}
 #mapMain .link-btn{font-size:13px}
 #mapMain .detail-tbl small{display:block;color:var(--text-2);margin-top:4px}
 .mapTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
@@ -3778,7 +3778,7 @@
  <div class="card-header"><div class="card-title">字典映射管理</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
  <div class="tabs-bar"><button class="tab-btn" data-kind="0">学科采分与商品课程映射</button><button class="tab-btn" data-kind="1">竞赛采分与商品课程映射</button></div>
  <div class="mapTools"><input type="search" id="mapSearch" placeholder="搜索采分科目、考试局或商品课程" aria-label="搜索映射"><select id="mapStatus" aria-label="配置状态"><option>全部状态</option><option>已配置</option><option>未配置</option></select><button class="btn" id="mapReset">重置</button><button class="btn btn-primary" id="mapAdd">＋ 新增映射</button></div>
- <div style="overflow:auto"><table class="detail-tbl"><thead></thead><tbody></tbody></table></div>
+ <div style="overflow:auto"><table class="detail-tbl"><thead></thead><tbody></tbody></table><div hidden id="mapEmpty" style="text-align:center;padding:48px">未找到匹配的记录</div></div>
  <div id="mapCount" class="mapMuted" style="margin-top:14px"></div></div>`;
  const catalog=[
  ['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'],
@@ -3809,20 +3809,28 @@
    const sources=catalog[kind],list=data[kind];
    main.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',+b.dataset.kind===kind));
    search.placeholder=kind?'搜索竞赛项目或商品课程':'搜索采分科目、考试局或商品课程';
-   main.querySelector('thead').innerHTML='<tr>'+[kind?'竞赛采分项目':'考试体系 · 考试局 · 采分科目','商品课程项',kind?'商品项目':'商品科目','考试局','年级','配置状态','操作'].map(h=>'<th>'+h+'</th>').join('')+'</tr>';
+   const headers=kind?['竞赛采分项目']:['考试体系','考试局','采分科目'];
+   headers.push('商品课程项',kind?'商品项目':'商品科目','商品考试局','年级','配置状态','操作');
+   main.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
    let count=0,html='';
+   const keyword=search.value.trim().toLowerCase();
    sources.forEach((name,i)=>{
      const items=list[i],n=items.length;
      if(status.selectedIndex && status.selectedIndex!==(n?1:2))return;
-     if(![name,...items.flatMap(r=>[r.c,r.s,r.b,...r.g])].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))return;
-     count++;
-     const span=`<td rowspan="${n||1}">`;
-     (n?items:[null]).forEach((r,j)=>{
-       html+='<tr>'+(j?'':span+esc(name)+'</td>')+(r?[r.c,r.s,r.b,r.g.join('、')].map(v=>'<td>'+esc(v)+'</td>').join(''):'<td colspan="4" class="mapMuted">--</td>')+
-       (j?'':span+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+span+`<button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td>`)+'</tr>';
+     const source=kind?[name]:name.split(' · ');
+     let matched=false;
+     (n?items:[null]).forEach(r=>{
+       const values=[...source,...(r?[r.c,r.s,r.b,r.g.join('、')]:['--','--','--','--'])];
+       if(!values.join(' ').toLowerCase().includes(keyword) && !name.toLowerCase().includes(keyword))return;
+       matched=true;
+       html+='<tr>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+
+         '<td>'+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+
+         `<td><button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td></tr>`;
      });
+     if(matched)count++;
    });
-   main.querySelector('tbody').innerHTML=html||'<tr><td colspan="7" style="text-align:center;padding:48px">未找到匹配的记录</td></tr>';
+   main.querySelector('tbody').innerHTML=html;
+   $('mapEmpty').hidden=!!html;
    $('mapCount').textContent=`共 ${count} 个${kind?'竞赛项目':'采分科目'}`;
  }
  function reset(){search.value='';status.selectedIndex=0;render()}
