@@ -3716,5 +3716,190 @@
       restoreRealEditPage(history.state);
     }
   </script>
+<style>
+.mapping-open :is(#role-tabs,#sub-tabs,#ledger-main),.mapping-open .user-chip,.main-wrap:not(.mapping-open) #mapBack{display:none}
+#mapBack{white-space:nowrap}
+#mapMain .detail-tbl{min-width:780px;font-size:13px}
+#mapMain .detail-tbl :is(th,td){padding:14px 12px}
+#mapMain tbody tr:hover{background:#f7faff}
+#mapMain .detail-tbl td:last-child{white-space:nowrap}
+#mapMain .link-btn{font-size:13px}
+#mapMain .detail-tbl small{display:block;color:var(--text-2);margin-top:4px}
+.mapTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+#mapMain input,#mapMain select,#mapEdit select{border:1px solid var(--border);padding:7px 10px;border-radius:5px;background:white;font:inherit;color:inherit;max-width:100%;min-height:34px}
+#mapMain input{width:292px}
+#mapMain .mapTools .btn-primary{margin-left:auto}
+.mapMuted{color:var(--text-2);font-size:12px}
+#mapEdit{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(635px,100vw);max-width:none;border:none;padding:0;color:var(--text-1);box-shadow:-5px 0 30px #10182a19}
+#mapEdit::backdrop{background:#10182a50}
+#mapEdit form{height:100%;display:flex;flex-direction:column}
+#mapEdit header,#mapEdit footer{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+#mapEdit footer{border-top:1px solid var(--border);justify-content:flex-end}
+#mapEdit h2{font-size:16px;margin:0;flex:1}
+#mapEdit section{padding:22px;overflow:auto;flex:1}
+#mapEdit select{display:block;width:100%;margin-top:6px}
+#mapEdit fieldset{background:#f8fafc;border:1px solid var(--border);border-radius:7px;padding:14px;margin:0 0 14px;min-width:0}
+.mapPair{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin:12px 0}
+.mapChecks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.mapChecks input{vertical-align:middle;accent-color:var(--primary)}
+#mapError{color:#bd3030;margin-right:auto}
+#mapMain .tab-btn{white-space:nowrap}
+#mapMain .tabs-bar{overflow:auto;padding:0;gap:18px}
+@media(max-width:900px){.main-wrap:not(.mapping-open):not(.show-real-edit) #mapBack{display:block}.mapping-open .topbar-title{font-size:12px}.mapping-open .topbar{padding:0 9px}}
+</style>
+<dialog id="mapEdit" aria-labelledby="mapTitle">
+<form>
+<header><h2 id="mapTitle"></h2><button type="button" class="link-btn" data-dismiss aria-label="关闭">✕</button></header>
+<section>
+<label id="mapSourceLabel" for="mapSource"></label><select id="mapSource"></select>
+<div class="mapTools"><strong>商品课程字典</strong><button type="button" id="mapMore" class="link-btn" style="margin-left:auto">＋ 添加课程组合</button></div>
+<div id="mapRows"></div>
+<div class="mapMuted">每组内所有条件须同时满足。符合任一组即可纳入成绩查询。</div>
+</section>
+<footer><span role="alert" id="mapError"></span><button type="button" class="btn" data-dismiss>取消</button><button class="btn btn-primary">保存</button></footer>
+</form>
+</dialog>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const wrap=document.querySelector('.main-wrap');
+ const nav=document.createElement('button');
+ nav.className='nav-item nav-sub';
+ nav.textContent='字典映射管理';
+ document.querySelector('.sidebar').insertAdjacentHTML('beforeend','<div class="nav-group-label">报表中台 · 基础配置</div>');
+ document.querySelector('.sidebar').append(nav);
+ const back=document.createElement('button');
+ back.id='mapBack';back.className='link-btn';
+ document.querySelector('.topbar').append(back);
+ const main=document.createElement('main');
+ main.id='mapMain';main.className='content';main.hidden=true;
+ wrap.append(main);
+ main.innerHTML=`<div class="card">
+ <div class="card-header"><div class="card-title">字典映射管理</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
+ <div class="tabs-bar"><button class="tab-btn" data-kind="0">学科采分与商品课程映射</button><button class="tab-btn" data-kind="1">竞赛采分与商品课程映射</button></div>
+ <div class="mapTools"><input type="search" id="mapSearch" placeholder="搜索采分科目、考试局或商品课程" aria-label="搜索映射"><select id="mapStatus" aria-label="配置状态"><option>全部状态</option><option>已配置</option><option>未配置</option></select><button class="btn" id="mapReset">重置</button><button class="btn btn-primary" id="mapAdd">＋ 新增映射</button></div>
+ <div style="overflow:auto"><table class="detail-tbl"><thead></thead><tbody></tbody></table></div>
+ <div id="mapCount" class="mapMuted" style="margin-top:14px"></div></div>`;
+ const catalog=[
+ ['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'],
+ ['AMC8','AMC10','BPhO Round 1','化学 CCC','NEC 初选站']
+ ];
+ const academic=['高数','心理','数学','物理','经济'];
+ const courses=[
+ ['英联邦 / 英联邦学科 / ALEVEL','英联邦 / 英联邦学科 / ALEVEL高端','全日制 / 全日制学科 / 全日制学科','英联邦 / 英联邦学科 / GCSE'],
+ ['橡沐竞赛','高端竞赛','橡沐背提','高端背提']
+ ];
+ // 每个示例课程项提供有效的科目、考试局和年级选项
+ function choices(c){
+   if(kind) return [catalog[1],['不适用'],['8年级','9年级','10年级','11年级','12年级']];
+   const gcse=c===courses[0][3];
+   return [gcse?academic.slice(2):academic,['CAIE',gcse?'Edexcel':'Edexcel IAL'],gcse?['IG1','IG2']:['AS','A2']];
+ }
+ const key='visionai.gradeMappings.v1';
+ const row=(c,s,b,...g)=>({c,s,b,g});
+ const a=courses[0],t=courses[1];
+ let data=[
+ [[row(a[0],'高数','CAIE','AS','A2'),row(a[1],'高数','CAIE','AS','A2')],[row(a[0],'心理','CAIE','AS','A2')],[row(a[0],'数学','CAIE','AS','A2')],[row(a[0],'数学','Edexcel IAL','AS','A2')],[row(a[3],'数学','CAIE','IG1','IG2')],[row(a[3],'物理','CAIE','IG1','IG2')],[],[]],
+ [[row(t[0],'AMC8','不适用','8年级')],[row(t[1],'AMC10','不适用','9年级','10年级')],[row(t[1],'BPhO Round 1','不适用','11年级')],[],[]]
+ ];
+ try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+ let kind=0;
+ const esc=escapeHtml,search=$('mapSearch'),status=$('mapStatus'),dialog=$('mapEdit'),src=$('mapSource'),rows=$('mapRows');
+ function render(){
+   const sources=catalog[kind],list=data[kind];
+   main.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',+b.dataset.kind===kind));
+   search.placeholder=kind?'搜索竞赛项目或商品课程':'搜索采分科目、考试局或商品课程';
+   main.querySelector('thead').innerHTML='<tr>'+[kind?'竞赛采分项目':'考试体系 · 考试局 · 采分科目','商品课程项',kind?'商品项目':'商品科目','考试局','年级','配置状态','操作'].map(h=>'<th>'+h+'</th>').join('')+'</tr>';
+   let count=0,html='';
+   sources.forEach((name,i)=>{
+     const items=list[i],n=items.length;
+     if(status.selectedIndex && status.selectedIndex!==(n?1:2))return;
+     if(![name,...items.flatMap(r=>[r.c,r.s,r.b,...r.g])].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))return;
+     count++;
+     const span=`<td rowspan="${n||1}">`;
+     (n?items:[null]).forEach((r,j)=>{
+       html+='<tr>'+(j?'':span+esc(name)+'</td>')+(r?[r.c,r.s,r.b,r.g.join('、')].map(v=>'<td>'+esc(v)+'</td>').join(''):'<td colspan="4" class="mapMuted">--</td>')+
+       (j?'':span+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+span+`<button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td>`)+'</tr>';
+     });
+   });
+   main.querySelector('tbody').innerHTML=html||'<tr><td colspan="7" style="text-align:center;padding:48px">未找到匹配的记录</td></tr>';
+   $('mapCount').textContent=`共 ${count} 个${kind?'竞赛项目':'采分科目'}`;
+ }
+ function reset(){search.value='';status.selectedIndex=0;render()}
+ search.oninput=render;status.onchange=render;$('mapReset').onclick=reset;
+ main.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=+b.dataset.kind;reset()});
+ const options=(list,value)=>list.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('');
+ function add(r){
+   const box=document.createElement('fieldset');
+   box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button><label>课程项<select name="course">${options(courses[kind],r?.c || (src.value.startsWith("IGCSE") ? a[3] : courses[kind][0]))}</select></label>
+   <div class="mapPair"><label>${kind?'商品项目':'科目'}<select name="subject"></select></label><label>考试局<select name="board"></select></label></div>年级（可多选）<div class="mapChecks"></div>`;
+   const [course,subject,board]=box.querySelectorAll('select');
+   function cascade(record){
+     const [subs,boards,grades]=choices(course.value);
+     const source=src.value.split(' · ');
+     subject.innerHTML=options(subs,record?.s||source.at(-1));
+     board.innerHTML=options(boards,record?.b||source[1]);
+     box.querySelector('.mapChecks').innerHTML=grades.map(g=>`<label><input type="checkbox" value="${g}" ${record?.g.includes(g)?'checked':''}> ${g}</label>`).join('');
+   }
+   cascade(r);course.onchange=()=>cascade();
+   box.querySelector('button').onclick=()=>{box.remove();$('mapError').textContent=''};
+   rows.append(box);
+ }
+ function load(){
+   rows.innerHTML='';$('mapError').textContent='';
+   const items=data[kind][catalog[kind].indexOf(src.value)];
+   if(items.length)items.forEach(add);else add();
+ }
+ function edit(i){
+   const fresh=i===undefined;
+   $('mapTitle').textContent=(fresh||!data[kind][i].length?'新增':'编辑')+(kind?'竞赛':'学科')+'成绩查询映射';
+   $('mapSourceLabel').textContent=kind?'竞赛采分项目':'采分科目（考试体系 · 考试局 · 科目）';
+   src.innerHTML=options(fresh?catalog[kind].filter((_,j)=>!data[kind][j].length):[catalog[kind][i]]);
+   if(!src.options.length){showToast('已全部配置，请点击编辑添加课程组合');return}
+   src.disabled=!fresh;load();dialog.showModal();dialog.querySelector('section').scrollTop=0;
+ }
+ dialog.oninput=()=>{$('mapError').textContent=''};
+ src.onchange=load;
+ $('mapMore').onclick=()=>{add();rows.lastChild.scrollIntoView({block:'nearest'})};
+ $('mapAdd').onclick=()=>edit();
+ main.querySelector('tbody').onclick=e=>{if(e.target.dataset.config)edit(+e.target.dataset.config)};
+ dialog.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>dialog.close());
+ dialog.querySelector('form').onsubmit=e=>{
+   e.preventDefault();
+   const id=catalog[kind].indexOf(src.value),items=[],err=$('mapError');
+   for(const box of rows.children){
+     const [c,s,b]=[...box.querySelectorAll('select')].map(el=>el.value);
+     const g=[...box.querySelectorAll('input:checked')].map(el=>el.value);
+     if(!g.length){err.textContent='每组课程至少选择一个年级';box.querySelector('input').focus();return}
+     const overlap=r=>r.c===c&&r.s===s&&r.b===b&&g.some(v=>r.g.includes(v));
+     if(items.some(overlap)){err.textContent='课程组合存在重复年级，请合并或调整';return}
+     const other=data[kind].findIndex((arr,i)=>i!==id&&arr.some(overlap));
+     if(other>=0){err.textContent='该组合已关联 '+catalog[kind][other];return}
+     items.push({c,s,b,g});
+   }
+   if(!items.length){
+     if(!data[kind][id].length){err.textContent='请添加课程组合';return}
+     if(!confirm('确认移除该项目下的全部成绩查询映射？'))return;
+   }
+   const updated=structuredClone(data);updated[kind][id]=items;
+   try{localStorage.setItem(key,JSON.stringify(updated))}catch{err.textContent='浏览器无法保存，请检查本地存储权限';return}
+   data=updated;dialog.close();reset();showToast('映射已保存');
+ };
+ const ledger=document.querySelector('[data-nav="ledger"]');
+ function route(){
+   const active=location.hash==='#mappings';
+   if(dialog.open)dialog.close();
+   main.hidden=!active;wrap.classList.toggle('mapping-open',active);
+   ledger.classList.toggle('active',!active);nav.classList.toggle('active',active);
+   back.textContent=active?'返回学生台账':'字典映射管理';
+   document.querySelector('.topbar-title').textContent=active?'报表中台 / 基础配置 / 字典映射管理':'学生台账';
+   if(active)render();
+ }
+ nav.onclick=()=>{if(!wrap.classList.contains('show-real-edit'))location.hash='mappings';else showToast('请先返回学生台账')};
+ ledger.addEventListener('click',()=>{if(!main.hidden)location.hash='ledger'});
+ back.onclick=()=>main.hidden?nav.click():ledger.click();
+ window.addEventListener('hashchange',route);route();
+})();
+</script>
 </body>
 </html>
