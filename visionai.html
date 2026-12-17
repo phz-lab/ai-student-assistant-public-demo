@@ -3743,8 +3743,6 @@
 .mapChecks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
 .mapChecks input{vertical-align:middle;accent-color:var(--primary)}
 #mapError{color:#bd3030;margin-right:auto}
-#mapMain .tab-btn{white-space:nowrap}
-#mapMain .tabs-bar{overflow:auto;padding:0;gap:18px}
 @media(max-width:900px){.main-wrap:not(.mapping-open):not(.show-real-edit) #mapBack{display:block}.mapping-open .topbar-title{font-size:12px}.mapping-open .topbar{padding:0 9px}}
 </style>
 <dialog id="mapEdit" aria-labelledby="mapTitle">
@@ -3775,49 +3773,37 @@
  main.id='mapMain';main.className='content';main.hidden=true;
  wrap.append(main);
  main.innerHTML=`<div class="card">
- <div class="card-header"><div class="card-title">字典映射管理</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
- <div class="tabs-bar"><button class="tab-btn" data-kind="0">学科采分与商品课程映射</button><button class="tab-btn" data-kind="1">竞赛采分与商品课程映射</button></div>
+ <div class="card-header"><div class="card-title">学科采分与商品课程映射</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
  <div class="mapTools"><input type="search" id="mapSearch" placeholder="搜索采分科目、考试局或商品课程" aria-label="搜索映射"><select id="mapStatus" aria-label="配置状态"><option>全部状态</option><option>已配置</option><option>未配置</option></select><button class="btn" id="mapReset">重置</button><button class="btn btn-primary" id="mapAdd">＋ 新增映射</button></div>
  <div style="overflow:auto"><table class="detail-tbl"><thead></thead><tbody></tbody></table><div hidden id="mapEmpty" style="text-align:center;padding:48px">未找到匹配的记录</div></div>
  <div id="mapCount" class="mapMuted" style="margin-top:14px"></div></div>`;
- const catalog=[
- ['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'],
- ['AMC8','AMC10','BPhO Round 1','化学 CCC','NEC 初选站']
- ];
+ const catalog=['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'];
  const academic=['高数','心理','数学','物理','经济'];
- const courses=[
- ['英联邦 / 英联邦学科 / ALEVEL','英联邦 / 英联邦学科 / ALEVEL高端','全日制 / 全日制学科 / 全日制学科','英联邦 / 英联邦学科 / GCSE'],
- ['橡沐竞赛','高端竞赛','橡沐背提','高端背提']
- ];
+ const courses=['英联邦 / 英联邦学科 / ALEVEL','英联邦 / 英联邦学科 / ALEVEL高端','全日制 / 全日制学科 / 全日制学科','英联邦 / 英联邦学科 / GCSE'];
  // 每个示例课程项提供有效的科目、考试局和年级选项
  function choices(c){
-   if(kind) return [catalog[1],['不适用'],['8年级','9年级','10年级','11年级','12年级']];
-   const gcse=c===courses[0][3];
+   const gcse=c===courses[3];
    return [gcse?academic.slice(2):academic,['CAIE',gcse?'Edexcel':'Edexcel IAL'],gcse?['IG1','IG2']:['AS','A2']];
  }
  const key='visionai.gradeMappings.v1';
  const row=(c,s,b,...g)=>({c,s,b,g});
- const a=courses[0],t=courses[1];
+ const a=courses;
  let data=[
  [[row(a[0],'高数','CAIE','AS','A2'),row(a[1],'高数','CAIE','AS','A2')],[row(a[0],'心理','CAIE','AS','A2')],[row(a[0],'数学','CAIE','AS','A2')],[row(a[0],'数学','Edexcel IAL','AS','A2')],[row(a[3],'数学','CAIE','IG1','IG2')],[row(a[3],'物理','CAIE','IG1','IG2')],[],[]],
- [[row(t[0],'AMC8','不适用','8年级')],[row(t[1],'AMC10','不适用','9年级','10年级')],[row(t[1],'BPhO Round 1','不适用','11年级')],[],[]]
  ];
  try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
- let kind=0;
  const esc=escapeHtml,search=$('mapSearch'),status=$('mapStatus'),dialog=$('mapEdit'),src=$('mapSource'),rows=$('mapRows');
  function render(){
-   const sources=catalog[kind],list=data[kind];
-   main.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('active',+b.dataset.kind===kind));
-   search.placeholder=kind?'搜索竞赛项目或商品课程':'搜索采分科目、考试局或商品课程';
-   const headers=kind?['竞赛采分项目']:['考试体系','考试局','采分科目'];
-   headers.push('商品课程项',kind?'商品项目':'商品科目','商品考试局','年级','配置状态','操作');
+   const sources=catalog,list=data[0];
+   const headers=['考试体系','考试局','采分科目'];
+   headers.push('商品课程项','商品科目','商品考试局','年级','配置状态','操作');
    main.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
    let count=0,html='';
    const keyword=search.value.trim().toLowerCase();
    sources.forEach((name,i)=>{
      const items=list[i],n=items.length;
      if(status.selectedIndex && status.selectedIndex!==(n?1:2))return;
-     const source=kind?[name]:name.split(' · ');
+     const source=name.split(' · ');
      let matched=false;
      (n?items:[null]).forEach(r=>{
        const values=[...source,...(r?[r.c,r.s,r.b,r.g.join('、')]:['--','--','--','--'])];
@@ -3831,16 +3817,15 @@
    });
    main.querySelector('tbody').innerHTML=html;
    $('mapEmpty').hidden=!!html;
-   $('mapCount').textContent=`共 ${count} 个${kind?'竞赛项目':'采分科目'}`;
+   $('mapCount').textContent=`共 ${count} 个采分科目`;
  }
  function reset(){search.value='';status.selectedIndex=0;render()}
  search.oninput=render;status.onchange=render;$('mapReset').onclick=reset;
- main.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kind=+b.dataset.kind;reset()});
  const options=(list,value)=>list.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('');
  function add(r){
    const box=document.createElement('fieldset');
-   box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button><label>课程项<select name="course">${options(courses[kind],r?.c || (src.value.startsWith("IGCSE") ? a[3] : courses[kind][0]))}</select></label>
-   <div class="mapPair"><label>${kind?'商品项目':'科目'}<select name="subject"></select></label><label>考试局<select name="board"></select></label></div>年级（可多选）<div class="mapChecks"></div>`;
+   box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button><label>课程项<select name="course">${options(courses,r?.c || (src.value.startsWith("IGCSE") ? a[3] : courses[0]))}</select></label>
+   <div class="mapPair"><label>${'科目'}<select name="subject"></select></label><label>考试局<select name="board"></select></label></div>年级（可多选）<div class="mapChecks"></div>`;
    const [course,subject,board]=box.querySelectorAll('select');
    function cascade(record){
      const [subs,boards,grades]=choices(course.value);
@@ -3855,14 +3840,14 @@
  }
  function load(){
    rows.innerHTML='';$('mapError').textContent='';
-   const items=data[kind][catalog[kind].indexOf(src.value)];
+   const items=data[0][catalog.indexOf(src.value)];
    if(items.length)items.forEach(add);else add();
  }
  function edit(i){
    const fresh=i===undefined;
-   $('mapTitle').textContent=(fresh||!data[kind][i].length?'新增':'编辑')+(kind?'竞赛':'学科')+'成绩查询映射';
-   $('mapSourceLabel').textContent=kind?'竞赛采分项目':'采分科目（考试体系 · 考试局 · 科目）';
-   src.innerHTML=options(fresh?catalog[kind].filter((_,j)=>!data[kind][j].length):[catalog[kind][i]]);
+   $('mapTitle').textContent=(fresh||!data[0][i].length?'新增':'编辑')+'学科成绩查询映射';
+   $('mapSourceLabel').textContent='采分科目（考试体系 · 考试局 · 科目）';
+   src.innerHTML=options(fresh?catalog.filter((_,j)=>!data[0][j].length):[catalog[i]]);
    if(!src.options.length){showToast('已全部配置，请点击编辑添加课程组合');return}
    src.disabled=!fresh;load();dialog.showModal();dialog.querySelector('section').scrollTop=0;
  }
@@ -3874,22 +3859,22 @@
  dialog.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>dialog.close());
  dialog.querySelector('form').onsubmit=e=>{
    e.preventDefault();
-   const id=catalog[kind].indexOf(src.value),items=[],err=$('mapError');
+   const id=catalog.indexOf(src.value),items=[],err=$('mapError');
    for(const box of rows.children){
      const [c,s,b]=[...box.querySelectorAll('select')].map(el=>el.value);
      const g=[...box.querySelectorAll('input:checked')].map(el=>el.value);
      if(!g.length){err.textContent='每组课程至少选择一个年级';box.querySelector('input').focus();return}
      const overlap=r=>r.c===c&&r.s===s&&r.b===b&&g.some(v=>r.g.includes(v));
      if(items.some(overlap)){err.textContent='课程组合存在重复年级，请合并或调整';return}
-     const other=data[kind].findIndex((arr,i)=>i!==id&&arr.some(overlap));
-     if(other>=0){err.textContent='该组合已关联 '+catalog[kind][other];return}
+     const other=data[0].findIndex((arr,i)=>i!==id&&arr.some(overlap));
+     if(other>=0){err.textContent='该组合已关联 '+catalog[other];return}
      items.push({c,s,b,g});
    }
    if(!items.length){
-     if(!data[kind][id].length){err.textContent='请添加课程组合';return}
+     if(!data[0][id].length){err.textContent='请添加课程组合';return}
      if(!confirm('确认移除该项目下的全部成绩查询映射？'))return;
    }
-   const updated=structuredClone(data);updated[kind][id]=items;
+   const updated=structuredClone(data);updated[0][id]=items;
    try{localStorage.setItem(key,JSON.stringify(updated))}catch{err.textContent='浏览器无法保存，请检查本地存储权限';return}
    data=updated;dialog.close();reset();showToast('映射已保存');
  };
