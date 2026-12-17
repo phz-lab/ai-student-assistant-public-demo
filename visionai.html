@@ -1971,6 +1971,14 @@
       return state.role === 'planner' ? '留学工作台' : '班主任工作台';
     }
 
+    function examDestination(group, adding) {
+      const entry = { subjects: '科目成绩', languages: '语言成绩', competitions: state.role === 'planner' ? '竞赛与背提' : '竞赛成绩' }[group];
+      const path = state.role === 'planner'
+        ? '考试成绩 → 采分页面'
+        : adding ? '考试相关 → 待采分学生 → 采分页面' : '采分页面';
+      return `跳转至${gradeWorkbench()} → ${path}（${entry}）`;
+    }
+
     function gradeWorkbenchHint() {
       return `新增／编辑去向 · ${gradeWorkbench()}（演示）`;
     }
@@ -2376,7 +2384,7 @@
       }
       if (field !== 'real') return value;
       const action = hasRealGrade(group, course) ? '编辑' : '新增';
-      return `<span class="grade-cell">${value}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}" title="${gradeWorkbench()}（演示）">${action}</button></span>`;
+      return `<span class="grade-cell">${value}<button type="button" class="link-btn grade-action" data-grade-action="${id}:real" aria-label="${action}实考成绩 · ${name}" title="${examDestination(group, action === '新增')}">${action}</button></span>`;
     }
 
     function sampleDailyRecord(course) {
@@ -2451,7 +2459,9 @@
 
     function showGradeView(title, side, html) {
       document.getElementById('grade-title').textContent = title;
-      document.getElementById('grade-edit-workbench').textContent = `${gradeWorkbench()}（演示）`;
+      document.getElementById('grade-edit-workbench').textContent = gradeTrigger?.endsWith(':real')
+        ? examDestination(gradeTrigger.split(':')[1], !title.startsWith('编辑'))
+        : `${gradeWorkbench()}（演示）`;
       gradeDialog.classList.toggle('is-side', side);
       gradeDialog.classList.remove('is-daily', 'is-competition');
       gradeContent.innerHTML = html;
@@ -2916,7 +2926,7 @@
         <div class="real-entry-head">
           <button type="button" class="link-btn" data-return-ledger>← 返回</button>
           <h1 tabindex="-1">分数录入</h1>
-          <span class="edit-workbench-note">${gradeWorkbench()}（演示）</span>
+          <span class="edit-workbench-note">${examDestination('subjects', false)}</span>
         </div>
         <form class="real-entry-form">
           <section class="real-entry-section">
@@ -3232,7 +3242,7 @@
         <div class="real-entry-head">
           <button type="button" class="link-btn" data-return-ledger>← 返回</button>
           <h1 tabindex="-1">分数录入</h1>
-          <span class="edit-workbench-note">${gradeWorkbench()}（演示）</span>
+          <span class="edit-workbench-note">${examDestination('languages', false)}</span>
         </div>
         <form class="real-entry-form">
           <section class="real-entry-section">
