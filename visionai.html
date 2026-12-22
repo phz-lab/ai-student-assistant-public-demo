@@ -3727,7 +3727,15 @@
 #mapMain .detail-tbl small{display:block;color:var(--text-2);margin-top:4px}
 .mapTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}
 #mapMain input,#mapMain select,#mapEdit select{border:1px solid var(--border);padding:7px 10px;border-radius:5px;background:white;font:inherit;color:inherit;max-width:100%;min-height:34px}
-#mapMain input{width:292px}
+#mapMain .tabs-bar{gap:22px;padding:0;height:auto}
+#mapMain .tab-btn{padding:10px 0;white-space:nowrap}
+#mapMain .mapTools label{display:flex;gap:8px;align-items:center;white-space:nowrap;max-width:100%}
+#mapMain select{min-width:122px;max-width:260px}
+#mapMain select:disabled{background:#f7f8fa;color:#98a2b3}
+#mapMain .mapTools [hidden]{display:none}
+#mapMain .detail-tbl :is(th,td):last-child{position:sticky;right:0;background:white;box-shadow:-1px 0 #edf0f4}
+#mapMain .detail-tbl th:last-child{background:#fafafa}
+@media(max-width:600px){#mapMain .mapTools label{width:100%;justify-content:space-between}#mapMain select{width:74%}#mapMain .tab-btn{font-size:12px}}
 #mapMain .mapTools .btn-primary{margin-left:auto}
 .mapMuted{color:var(--text-2);font-size:12px}
 #mapEdit{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(635px,100vw);max-width:none;border:none;padding:0;color:var(--text-1);box-shadow:-5px 0 30px #10182a19}
@@ -3773,11 +3781,16 @@
  main.id='mapMain';main.className='content';main.hidden=true;
  wrap.append(main);
  main.innerHTML=`<div class="card">
- <div class="card-header"><div class="card-title">学科采分与商品课程映射</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
- <div class="mapTools"><input type="search" id="mapSearch" placeholder="搜索采分科目、考试局或商品课程" aria-label="搜索映射"><select id="mapStatus" aria-label="配置状态"><option>全部状态</option><option>已配置</option><option>未配置</option></select><button class="btn" id="mapReset">重置</button><button class="btn btn-primary" id="mapAdd">＋ 新增映射</button></div>
+ <div class="card-header"><div class="card-title">字典映射管理</div><span class="mapMuted">仅用于成绩查询，不影响考试触发配置 · 演示数据保存在本机</span></div>
+ <div class="tabs-bar"><button class="tab-btn" id="academicMap">学科成绩映射</button><button class="tab-btn" id="languageMap">语言成绩映射</button></div>
+ <div class="mapTools">
+ <label id="systemFilter">考试体系<select id="mapSystem"></select></label>
+ <label>考试局<select id="mapBoard"></select></label>
+ <label>采分科目<select id="mapSubject"></select></label>
+ <select id="mapStatus" aria-label="配置状态"><option>全部状态</option><option>已配置</option><option>未配置</option></select><button class="btn" id="mapReset">重置</button><button class="btn btn-primary" id="mapAdd">＋ 新增映射</button></div>
  <div style="overflow:auto"><table class="detail-tbl"><thead></thead><tbody></tbody></table><div hidden id="mapEmpty" style="text-align:center;padding:48px">未找到匹配的记录</div></div>
  <div id="mapCount" class="mapMuted" style="margin-top:14px"></div></div>`;
- const catalog=['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'];
+ const academicCatalog=['A-Level · CAIE · 高数','A-Level · CAIE · 心理','A-Level · CAIE · 数学','A-Level · Edexcel IAL · 数学','IGCSE · CAIE · 数学','IGCSE · CAIE · 物理','A-Level · CAIE · 经济','IGCSE · Edexcel · 数学'];
  const academic=['高数','心理','数学','物理','经济'];
  const courses=['英联邦 / 英联邦学科 / ALEVEL','英联邦 / 英联邦学科 / ALEVEL高端','全日制 / 全日制学科 / 全日制学科','英联邦 / 英联邦学科 / GCSE'];
  // 每个示例课程项提供有效的科目、考试局和年级选项
@@ -3785,45 +3798,109 @@
    const gcse=c===courses[3];
    return [gcse?academic.slice(2):academic,['CAIE',gcse?'Edexcel':'Edexcel IAL'],gcse?['IG1','IG2']:['AS','A2']];
  }
- const key='visionai.gradeMappings.v1';
+ const academicKey='visionai.gradeMappings.v1';
  const row=(c,s,b,...g)=>({c,s,b,g});
  const a=courses;
- let data=[
+ const defaults=[
  [[row(a[0],'高数','CAIE','AS','A2'),row(a[1],'高数','CAIE','AS','A2')],[row(a[0],'心理','CAIE','AS','A2')],[row(a[0],'数学','CAIE','AS','A2')],[row(a[0],'数学','Edexcel IAL','AS','A2')],[row(a[3],'数学','CAIE','IG1','IG2')],[row(a[3],'物理','CAIE','IG1','IG2')],[],[]],
  ];
- try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
- const esc=escapeHtml,search=$('mapSearch'),status=$('mapStatus'),dialog=$('mapEdit'),src=$('mapSource'),rows=$('mapRows');
+ const exams={
+   PTE:['Reading','Listening','Speaking','Writing','总分'],
+   TOEFL:['总分','Reading','Listening','Speaking','Writing'],
+   IELTS:['Listening','Reading','Speaking','Writing','总分'],
+   多邻国:['Literacy(阅读、写作)','Comprehension(阅读、听力)','Conversation(听力、口语)','Production(写作、口语)','总分'],
+   GRE:['总分','Verbal Reasoning','Quantitative Reasoning','Analytical Writing'],
+   GMAT:['总分','Verbal','Quantitative','Data Insights'],
+   SAT:['阅读文法','数学','总分'],
+   ACT:['语法','数学','阅读','科学','写作','总分']
+ };
+ const languageCatalog=Object.entries(exams).flatMap(([board,skills])=>skills.map(skill=>board+' · '+skill));
+ const courseName=b=>({IELTS:'雅思',TOEFL:'托福'}[b]||b);
+ const productName=(b,skill)=>courseName(b)+' '+({Reading:'阅读',Listening:'听力',Writing:'写作',Speaking:'口语'}[skill]||skill);
+ const fullTime='全日制雅思';
+ const languageDefaults=[languageCatalog.map(value=>{
+   const [b,skill]=value.split(' · ');
+   if(skill==='总分'||!['PTE','IELTS','TOEFL'].includes(b))return [];
+   return [{c:b==='PTE'?fullTime:courseName(b),s:productName(b,skill)}];
+ })];
+ const esc=escapeHtml,status=$('mapStatus'),dialog=$('mapEdit'),src=$('mapSource'),rows=$('mapRows');
+ const system=$('mapSystem'),boardFilter=$('mapBoard'),subjectFilter=$('mapSubject');
+ let language,key,data,catalog;
+ function matches(value){
+   const parts=value.split(' · ');
+   return (language||!system.value||parts[0]===system.value)&&(!boardFilter.value||parts.at(-2)===boardFilter.value)&&(!subjectFilter.value||parts.at(-1)===subjectFilter.value);
+ }
+ function fill(select,values){
+   select.innerHTML='<option value="">全部</option>'+options([...new Set(values)]);
+   select.disabled=!values.length;
+ }
+ function refreshSubjects(){
+   fill(subjectFilter,boardFilter.value?catalog.filter(v=>v.split(' · ').at(-2)===boardFilter.value&&(language||v.startsWith(system.value+' · '))).map(v=>v.split(' · ').at(-1)):[]);
+   render();
+ }
+ function refreshBoards(){
+   fill(boardFilter,language?Object.keys(exams):system.value?catalog.filter(v=>v.startsWith(system.value+' · ')).map(v=>v.split(' · ')[1]):[]);
+   refreshSubjects();
+ }
+ function setMode(isLanguage){
+   language=isLanguage;
+   catalog=language?languageCatalog:academicCatalog;
+   key=language?'visionai.languageMappings.v1':academicKey;
+   data=language?languageDefaults:defaults;
+   try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+   $('systemFilter').hidden=language;
+   [$('academicMap'),$('languageMap')].forEach((tab,i)=>{
+     tab.classList.toggle('active',Boolean(i)===language);
+     tab.setAttribute('aria-pressed',Boolean(i)===language);
+   });
+   reset();
+ }
+ $('academicMap').onclick=()=>location.hash='mappings';
+ $('languageMap').onclick=()=>location.hash='language-mappings';
  function render(){
    const sources=catalog,list=data[0];
-   const headers=['考试体系','考试局','采分科目'];
-   headers.push('商品课程项','商品科目','商品考试局','年级','配置状态','操作');
+   const headers=language?['考试局','序号','采分科目']:['考试体系','考试局','采分科目'];
+   headers.push('商品课程项','商品科目',...(language?[]:['商品考试局','年级']),'配置状态','操作');
    main.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
    let count=0,html='';
-   const keyword=search.value.trim().toLowerCase();
+
    sources.forEach((name,i)=>{
+     if(!matches(name))return;
      const items=list[i],n=items.length;
      if(status.selectedIndex && status.selectedIndex!==(n?1:2))return;
      const source=name.split(' · ');
-     let matched=false;
+     if(language)source.splice(1,0,exams[source[0]].indexOf(source[1])+1);
+     count++;
      (n?items:[null]).forEach(r=>{
-       const values=[...source,...(r?[r.c,r.s,r.b,r.g.join('、')]:['--','--','--','--'])];
-       if(!values.join(' ').toLowerCase().includes(keyword) && !name.toLowerCase().includes(keyword))return;
-       matched=true;
+       const values=[...source,r?.c||'--',r?.s||'--'];
+       if(!language)values.push(r?.b||'--',r?.g.join('、')||'--');
        html+='<tr>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+
          '<td>'+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+
          `<td><button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td></tr>`;
      });
-     if(matched)count++;
+
    });
    main.querySelector('tbody').innerHTML=html;
    $('mapEmpty').hidden=!!html;
    $('mapCount').textContent=`共 ${count} 个采分科目`;
  }
- function reset(){search.value='';status.selectedIndex=0;render()}
- search.oninput=render;status.onchange=render;$('mapReset').onclick=reset;
+ function reset(){fill(system,academicCatalog.map(v=>v.split(' · ')[0]));status.selectedIndex=0;refreshBoards()}
+ system.onchange=refreshBoards;boardFilter.onchange=refreshSubjects;subjectFilter.onchange=render;status.onchange=render;$('mapReset').onclick=reset;
  const options=(list,value)=>list.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('');
  function add(r){
    const box=document.createElement('fieldset');
+   if(language){
+     const [board,skill]=src.value.split(' · ');
+     box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button>
+       <label>课程项<select name="course">${options([courseName(board),fullTime],r?.c||courseName(board))}</select></label>
+       <label style="display:block;margin-top:12px">商品科目<select name="subject"></select></label>`;
+     const [course,subject]=box.querySelectorAll('select');
+     function refreshProduct(){
+       const boards=course.value===fullTime?Object.keys(exams):[board];
+       subject.innerHTML=options(boards.flatMap(b=>exams[b].map(v=>productName(b,v))),r?.s||productName(board,skill));
+     }
+     course.onchange=refreshProduct;refreshProduct();
+   }else{
    box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button><label>课程项<select name="course">${options(courses,r?.c || (src.value.startsWith("IGCSE") ? a[3] : courses[0]))}</select></label>
    <div class="mapPair"><label>${'科目'}<select name="subject"></select></label><label>考试局<select name="board"></select></label></div>年级（可多选）<div class="mapChecks"></div>`;
    const [course,subject,board]=box.querySelectorAll('select');
@@ -3835,6 +3912,7 @@
      box.querySelector('.mapChecks').innerHTML=grades.map(g=>`<label><input type="checkbox" value="${g}" ${record?.g.includes(g)?'checked':''}> ${g}</label>`).join('');
    }
    cascade(r);course.onchange=()=>cascade();
+   }
    box.querySelector('button').onclick=()=>{box.remove();$('mapError').textContent=''};
    rows.append(box);
  }
@@ -3845,10 +3923,11 @@
  }
  function edit(i){
    const fresh=i===undefined;
-   $('mapTitle').textContent=(fresh||!data[0][i].length?'新增':'编辑')+'学科成绩查询映射';
-   $('mapSourceLabel').textContent='采分科目（考试体系 · 考试局 · 科目）';
-   src.innerHTML=options(fresh?catalog.filter((_,j)=>!data[0][j].length):[catalog[i]]);
-   if(!src.options.length){showToast('已全部配置，请点击编辑添加课程组合');return}
+   $('mapTitle').textContent=(fresh||!data[0][i].length?'新增':'编辑')+(language?'语言':'学科')+'成绩查询映射';
+   $('mapSourceLabel').textContent=language?'采分科目（考试局 · 科目）':'采分科目（考试体系 · 考试局 · 科目）';
+   const available=fresh?catalog.filter((v,j)=>matches(v)&&!data[0][j].length):[catalog[i]];
+   src.innerHTML=options(available,available.find(matches));
+   if(!src.options.length){showToast('当前范围已全部配置，请点击编辑添加课程组合');return}
    src.disabled=!fresh;load();dialog.showModal();dialog.querySelector('section').scrollTop=0;
  }
  dialog.oninput=()=>{$('mapError').textContent=''};
@@ -3863,12 +3942,12 @@
    for(const box of rows.children){
      const [c,s,b]=[...box.querySelectorAll('select')].map(el=>el.value);
      const g=[...box.querySelectorAll('input:checked')].map(el=>el.value);
-     if(!g.length){err.textContent='每组课程至少选择一个年级';box.querySelector('input').focus();return}
-     const overlap=r=>r.c===c&&r.s===s&&r.b===b&&g.some(v=>r.g.includes(v));
-     if(items.some(overlap)){err.textContent='课程组合存在重复年级，请合并或调整';return}
+     if(!language&&!g.length){err.textContent='每组课程至少选择一个年级';box.querySelector('input').focus();return}
+     const overlap=r=>r.c===c&&r.s===s&&(language||(r.b===b&&g.some(v=>r.g.includes(v))));
+     if(items.some(overlap)){err.textContent=language?'课程项和商品科目重复':'课程组合存在重复年级，请合并或调整';return}
      const other=data[0].findIndex((arr,i)=>i!==id&&arr.some(overlap));
      if(other>=0){err.textContent='该组合已关联 '+catalog[other];return}
-     items.push({c,s,b,g});
+     items.push(language?{c,s}:{c,s,b,g});
    }
    if(!items.length){
      if(!data[0][id].length){err.textContent='请添加课程组合';return}
@@ -3876,17 +3955,17 @@
    }
    const updated=structuredClone(data);updated[0][id]=items;
    try{localStorage.setItem(key,JSON.stringify(updated))}catch{err.textContent='浏览器无法保存，请检查本地存储权限';return}
-   data=updated;dialog.close();reset();showToast('映射已保存');
+   data=updated;dialog.close();status.selectedIndex=0;render();showToast('映射已保存');
  };
  const ledger=document.querySelector('[data-nav="ledger"]');
  function route(){
-   const active=location.hash==='#mappings';
+   const active=['#mappings','#language-mappings'].includes(location.hash);
    if(dialog.open)dialog.close();
    main.hidden=!active;wrap.classList.toggle('mapping-open',active);
    ledger.classList.toggle('active',!active);nav.classList.toggle('active',active);
    back.textContent=active?'返回学生台账':'字典映射管理';
    document.querySelector('.topbar-title').textContent=active?'报表中台 / 基础配置 / 字典映射管理':'学生台账';
-   if(active)render();
+   if(active)setMode(location.hash==='#language-mappings');
  }
  nav.onclick=()=>{if(!wrap.classList.contains('show-real-edit'))location.hash='mappings';else showToast('请先返回学生台账')};
  ledger.addEventListener('click',()=>{if(!main.hidden)location.hash='ledger'});
