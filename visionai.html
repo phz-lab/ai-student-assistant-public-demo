@@ -3861,7 +3861,7 @@
  $('languageMap').onclick=()=>location.hash='language-mappings';
  function render(){
    const sources=catalog,list=data[0];
-   const headers=language?['考试局','序号','采分科目']:['考试体系','考试局','采分科目'];
+   const headers=language?['考试局','采分科目']:['考试体系','考试局','采分科目'];
    headers.push('商品课程项','商品科目',...(language?[]:['商品考试局','年级']),'配置状态','操作');
    main.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
    let count=0,html='';
@@ -3871,7 +3871,6 @@
      const items=list[i],n=items.length;
      if(status.selectedIndex && status.selectedIndex!==(n?1:2))return;
      const source=name.split(' · ');
-     if(language)source.splice(1,0,exams[source[0]].indexOf(source[1])+1);
      count++;
      (n?items:[null]).forEach(r=>{
        const values=[...source,r?.c||'--',language&&r?productLabel(r.s):r?.s||'--'];
