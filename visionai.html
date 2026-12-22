@@ -3738,7 +3738,7 @@
 @media(max-width:600px){#mapMain .mapTools label{width:100%;justify-content:space-between}#mapMain select{width:74%}#mapMain .tab-btn{font-size:12px}}
 #mapMain .mapTools .btn-primary{margin-left:auto}
 .mapMuted{color:var(--text-2);font-size:12px}
-#mapEdit{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(635px,100vw);max-width:none;border:none;padding:0;color:var(--text-1);box-shadow:-5px 0 30px #10182a19}
+#mapEdit{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(810px,100vw);max-width:none;border:none;padding:0;color:var(--text-1);box-shadow:-5px 0 30px #10182a19}
 #mapEdit::backdrop{background:#10182a50}
 #mapEdit form{height:100%;display:flex;flex-direction:column}
 #mapEdit header,#mapEdit footer{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
@@ -3776,9 +3776,18 @@
 #mapRows{border:1px dashed #dcdfe6;border-radius:4px;padding:12px;min-height:90px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:center}
 #mapRows .scopeEmpty{text-align:center;color:#909399;font-size:14px}
 #mapRows button,#scopeEntry button{font-size:14px}
-#mapRows .selectedCourse{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
-#mapRows .selectedCourse+.selectedCourse{border-top:1px solid #eee}
-#mapRows .selectedCourse button{color:#d14343;flex:none}
+#mapRows.hasCourses{display:block;padding:0;min-height:0;max-height:52vh;overflow:auto;border:1px solid #e8ecf3}
+#mapRows table{width:100%;min-width:655px;border-collapse:separate;border-spacing:0;text-align:center;font-size:13px;color:#303133}
+#mapRows :is(th,td){padding:10px 8px;border:solid #e8ecf3;border-width:0 1px 1px 0}
+#mapRows th{position:sticky;top:0;z-index:1;white-space:nowrap;background:#f3f5fa}
+#mapRows tr:last-child td{border-bottom:0}
+#mapRows tbody tr:nth-child(even){background:#fafafa}
+#mapRows tbody tr:hover{background:#f2f7ff}
+#mapRows :is(th,td):last-child{position:sticky;right:0;border-right:0;box-shadow:-1px 0 #e8ecf3}
+#mapRows th:last-child{z-index:2}
+#mapRows td:last-child{background:inherit}
+#mapRows tbody tr:nth-child(odd):not(:hover){background:white}
+#mapRows .selectedCourse button{color:#d14343;font-size:13px;white-space:nowrap}
 @media(max-width:950px){#scopeBody{padding:12px}#scopeFilters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}#scopeFilters label{display:block}#scopeFilters label:nth-child(4){grid-column:auto}#scopeFilters div{grid-column:1/-1;justify-content:flex-end}}
 #mapError{color:#bd3030;margin-right:auto}
 @media(max-width:900px){.main-wrap:not(.mapping-open):not(.show-real-edit) #mapBack{display:block}.mapping-open .topbar-title{font-size:12px}.mapping-open .topbar{padding:0 9px}}
@@ -3969,10 +3978,9 @@
  function renderDraft(){
    $('mapError').textContent='';
    $('mapMore').hidden=!draft.length;
-   rows.innerHTML=draft.length?draft.map((r,i)=>{
-     const fields=dimensions(r);
-     return `<div class="selectedCourse"><span>${esc(fields.slice(0,3).join(' / '))}<br><b>${esc(fields.slice(3,language?4:6).join(' · '))}</b></span><button type="button" class="link-btn" data-remove="${i}">移除</button></div>`;
-   }).join(''):'<div class="scopeEmpty">请选择适用范围， <button type="button" class="link-btn" data-pick>点击从课程字典中选择课程范围</button></div>';
+   rows.classList.toggle('hasCourses',draft.length>0);
+   rows.innerHTML=draft.length?`<table aria-label="已选课程"><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}<th>操作</th></tr></thead>
+     <tbody>${draft.map((r,i)=>`<tr class="selectedCourse">${dimensions(r).map(v=>'<td>'+esc(v)+'</td>').join('')}<td><button type="button" class="link-btn" data-remove="${i}">移除</button></td></tr>`).join('')}</tbody></table>`:'<div class="scopeEmpty">请选择适用范围， <button type="button" class="link-btn" data-pick>点击从课程字典中选择课程范围</button></div>';
  }
  function load(){
    draft=expand(data[0][catalog.indexOf(src.value)]);
