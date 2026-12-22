@@ -3818,6 +3818,8 @@
  const courseName=b=>({IELTS:'雅思',TOEFL:'托福'}[b]||b);
  const productName=(b,skill)=>courseName(b)+' '+({Reading:'阅读',Listening:'听力',Writing:'写作',Speaking:'口语'}[skill]||skill);
  const fullTime='全日制雅思';
+ // 保留原选项值以兼容已保存的映射，仅简化商品科目的显示名称。
+ const productLabel=value=>value.replace(/^(雅思|托福)\s*/, '');
  const languageDefaults=[languageCatalog.map(value=>{
    const [b,skill]=value.split(' · ');
    if(skill==='总分'||!['PTE','IELTS','TOEFL'].includes(b))return [];
@@ -3872,7 +3874,7 @@
      if(language)source.splice(1,0,exams[source[0]].indexOf(source[1])+1);
      count++;
      (n?items:[null]).forEach(r=>{
-       const values=[...source,r?.c||'--',r?.s||'--'];
+       const values=[...source,r?.c||'--',language&&r?productLabel(r.s):r?.s||'--'];
        if(!language)values.push(r?.b||'--',r?.g.join('、')||'--');
        html+='<tr>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+
          '<td>'+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+
@@ -3897,7 +3899,15 @@
      const [course,subject]=box.querySelectorAll('select');
      function refreshProduct(){
        const boards=course.value===fullTime?Object.keys(exams):[board];
-       subject.innerHTML=options(boards.flatMap(b=>exams[b].map(v=>productName(b,v))),r?.s||productName(board,skill));
+       subject.innerHTML=boards.map(b=>{
+         const items=exams[b].map(v=>{
+           const value=productName(b,v);
+           return `<option value="${esc(value)}">${esc(productLabel(value))}</option>`;
+         }).join('');
+         return boards.length>1?`<optgroup label="${esc(b)}">${items}</optgroup>`:items;
+       }).join('');
+       const selected=r?.s||productName(board,skill);
+       if([...subject.options].some(o=>o.value===selected))subject.value=selected;
      }
      course.onchange=refreshProduct;refreshProduct();
    }else{
