@@ -3797,15 +3797,15 @@
 <header><h2 id="mapTitle"></h2><button type="button" class="link-btn" data-dismiss aria-label="关闭">✕</button></header>
 <section>
 <label id="mapSourceLabel" for="mapSource"></label><select id="mapSource"></select>
-<div id="scopeEntry"><strong>适用范围</strong><button type="button" id="mapMore" class="link-btn" hidden>从课程字典中选择课程范围</button></div>
+<div id="scopeEntry"><strong>商品课程信息</strong><button type="button" id="mapMore" class="link-btn" hidden>选择商品课程信息</button></div>
 <div id="mapRows"></div>
-<div class="mapMuted">每组内所有条件须同时满足。符合任一组即可纳入成绩查询。</div>
+<div class="mapMuted">仅展示有效的商品基础定义。仅授课模式不同的课程合并为一条。</div>
 </section>
 <footer><span role="alert" id="mapError"></span><button type="button" class="btn" data-dismiss>取消</button><button class="btn btn-primary">保存</button></footer>
 </form>
 </dialog>
 <dialog id="scopePicker" aria-labelledby="scopeTitle">
-<header><h2 id="scopeTitle">选择适用范围</h2><button class="link-btn" id="scopeClose" aria-label="关闭选择适用范围" style="color:#909399;font-size:22px">×</button></header>
+<header><h2 id="scopeTitle">选择商品课程信息</h2><button class="link-btn" id="scopeClose" aria-label="关闭选择商品课程信息" style="color:#909399;font-size:22px">×</button></header>
 <div id="scopeBody">
 <form id="scopeFilters"></form>
 <div id="scopeResults"><table><thead></thead><tbody></tbody></table><div id="scopeEmpty" hidden style="text-align:center;padding:32px;color:#909399">未找到匹配的课程</div></div>
@@ -3955,7 +3955,14 @@
    const path=language?[r.c===fullTime?'全日制':'语培',r.c===fullTime?'全日制语培':'语言培训',r.c]:r.c.split(' / ');
    return [...path,language?productLabel(r.s):r.s,r.b||'--',r.g?.[0]||'--'];
  }
- function buildDictionary(){
+ function activeCourseRows(definitions){
+   const unique=new Map();
+   for(const {active,course} of definitions){
+     if(active)unique.set(signature(course),course);
+   }
+   return [...unique.values()];
+ }
+ function demoDefinitions(){
    const records=[];
    if(language){
      for(const [b,skills] of Object.entries(exams)){
@@ -3969,6 +3976,13 @@
        for(const s of subjects)for(const b of boards)for(const grade of grades)records.push(row(c,s,b,grade));
      }
    }
+   // 示例商品基础定义包含同一课程的多种授课模式及已停用的课程。
+   const definitions=records.flatMap(course=>['1v1','自组班','预设班'].map(mode=>({course,mode,active:true})));
+   definitions.push({course:{...records[0],s:'停用示例科目'},mode:'1v1',active:false});
+   return definitions;
+ }
+ function buildDictionary(){
+   const records=activeCourseRows(demoDefinitions());
    const owners=new Map();
    data[0].forEach((arr,i)=>{
      if(catalog[i]!==src.value)expand(arr).forEach(r=>owners.set(signature(r),catalog[i]));
@@ -3980,7 +3994,7 @@
    $('mapMore').hidden=!draft.length;
    rows.classList.toggle('hasCourses',draft.length>0);
    rows.innerHTML=draft.length?`<table aria-label="已选课程"><thead><tr>${labels.map(l=>'<th>'+l+'</th>').join('')}<th>操作</th></tr></thead>
-     <tbody>${draft.map((r,i)=>`<tr class="selectedCourse">${dimensions(r).map(v=>'<td>'+esc(v)+'</td>').join('')}<td><button type="button" class="link-btn" data-remove="${i}">移除</button></td></tr>`).join('')}</tbody></table>`:'<div class="scopeEmpty">请选择适用范围， <button type="button" class="link-btn" data-pick>点击从课程字典中选择课程范围</button></div>';
+     <tbody>${draft.map((r,i)=>`<tr class="selectedCourse">${dimensions(r).map(v=>'<td>'+esc(v)+'</td>').join('')}<td><button type="button" class="link-btn" data-remove="${i}">移除</button></td></tr>`).join('')}</tbody></table>`:'<div class="scopeEmpty"><button type="button" class="link-btn" data-pick>点击选择商品课程信息</button></div>';
  }
  function load(){
    draft=expand(data[0][catalog.indexOf(src.value)]);
@@ -4046,7 +4060,7 @@
    $('mapSourceLabel').textContent=language?'采分科目（考试局 · 科目）':'采分科目（考试体系 · 考试局 · 科目）';
    const available=fresh?catalog.filter((v,j)=>matches(v)&&!data[0][j].length):[catalog[i]];
    src.innerHTML=options(available,available.find(matches));
-   if(!src.options.length){showToast('当前范围已全部配置，请点击编辑调整适用范围');return}
+   if(!src.options.length){showToast('当前范围已全部配置，请点击编辑调整商品课程信息');return}
    src.disabled=!fresh;load();dialog.showModal();dialog.querySelector('section').scrollTop=0;
  }
  dialog.oninput=()=>{$('mapError').textContent=''};
@@ -4067,7 +4081,7 @@
      if(same)same.g.push(...g);else items.push(language?{c,s}:{c,s,b,g:[...g]});
    }
    if(!items.length){
-     if(!data[0][id].length){err.textContent='请选择适用范围';return}
+     if(!data[0][id].length){err.textContent='请选择商品课程信息';return}
      if(!confirm('确认移除该项目下的全部成绩查询映射？'))return;
    }
    const updated=structuredClone(data);updated[0][id]=items;
