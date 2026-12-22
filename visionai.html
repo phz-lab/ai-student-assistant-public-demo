@@ -3746,10 +3746,40 @@
 #mapEdit h2{font-size:16px;margin:0;flex:1}
 #mapEdit section{padding:22px;overflow:auto;flex:1}
 #mapEdit select{display:block;width:100%;margin-top:6px}
-#mapEdit fieldset{background:#f8fafc;border:1px solid var(--border);border-radius:7px;padding:14px;margin:0 0 14px;min-width:0}
-.mapPair{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin:12px 0}
-.mapChecks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
-.mapChecks input{vertical-align:middle;accent-color:var(--primary)}
+#scopePicker{width:min(1100px,96vw);height:min(700px,94dvh);max-width:none;max-height:none;border:0;border-radius:5px;padding:0;color:#303133;font-size:14px}
+#scopePicker[open]{display:flex;flex-direction:column}
+#scopePicker::backdrop{background:#10182866}
+#scopePicker header,#scopePicker footer{display:flex;align-items:center;padding:12px 20px;gap:14px}
+#scopePicker header{justify-content:space-between;border-bottom:1px solid #eee}
+#scopePicker h2{font-size:17px;margin:0}
+#scopePicker footer{border-top:1px solid #eee;justify-content:flex-end}
+#scopePicker .btn{padding:7px 16px;border-radius:3px}
+#scopeBody{padding:20px 34px 16px;overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:14px}
+#scopeFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;background:#f7f9fc;border:1px solid #ecf0f5;padding:15px;gap:14px 20px;border-radius:6px}
+#scopeFilters label{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;color:#606266;font-weight:500}
+#scopeFilters select{border:1px solid #dcdfe6;background:white;color:#414852;padding:6px;height:33px;border-radius:4px;font:inherit;width:100%}
+#scopeFilters label:nth-child(4){grid-column:1}
+#scopeFilters div{display:flex;gap:12px}
+#scopeResults{overflow:auto;border:1px solid #e8ecf3;border-radius:6px;min-height:170px;flex:1}
+#scopePicker table{border-collapse:separate;border-spacing:0;width:100%;min-width:790px;text-align:center;font-size:13px}
+#scopePicker :is(th,td){border:solid #e8ecf3;border-width:0 1px 1px 0;padding:10px 7px;height:41px}
+#scopePicker th{position:sticky;top:0;background:#f3f5fa;z-index:1}
+#scopePicker tr:nth-child(even){background:#fafafa}
+#scopePicker tr:has(input:checked){background:#edf5ff}
+#scopePicker input{accent-color:var(--primary);width:15px;height:15px;vertical-align:middle;cursor:pointer}
+#scopePicker :is(th,td):last-child{width:110px;position:sticky;right:0;background:#fafbfe}
+#scopePicker th:last-child{z-index:2;background:#f3f5fa}
+#scopePicker button[disabled]{cursor:default;color:#909399;text-decoration:none}
+#scopeCount{margin-right:auto;color:#606266;font-size:13px}
+#scopeEntry{margin:24px 0 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#scopeEntry strong:before{content:'* ';color:#f56c6c}
+#mapRows{border:1px dashed #dcdfe6;border-radius:4px;padding:12px;min-height:90px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:center}
+#mapRows .scopeEmpty{text-align:center;color:#909399;font-size:14px}
+#mapRows button,#scopeEntry button{font-size:14px}
+#mapRows .selectedCourse{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+#mapRows .selectedCourse+.selectedCourse{border-top:1px solid #eee}
+#mapRows .selectedCourse button{color:#d14343;flex:none}
+@media(max-width:950px){#scopeBody{padding:12px}#scopeFilters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}#scopeFilters label{display:block}#scopeFilters label:nth-child(4){grid-column:auto}#scopeFilters div{grid-column:1/-1;justify-content:flex-end}}
 #mapError{color:#bd3030;margin-right:auto}
 @media(max-width:900px){.main-wrap:not(.mapping-open):not(.show-real-edit) #mapBack{display:block}.mapping-open .topbar-title{font-size:12px}.mapping-open .topbar{padding:0 9px}}
 </style>
@@ -3758,12 +3788,20 @@
 <header><h2 id="mapTitle"></h2><button type="button" class="link-btn" data-dismiss aria-label="关闭">✕</button></header>
 <section>
 <label id="mapSourceLabel" for="mapSource"></label><select id="mapSource"></select>
-<div class="mapTools"><strong>商品课程字典</strong><button type="button" id="mapMore" class="link-btn" style="margin-left:auto">＋ 添加课程组合</button></div>
+<div id="scopeEntry"><strong>适用范围</strong><button type="button" id="mapMore" class="link-btn" hidden>从课程字典中选择课程范围</button></div>
 <div id="mapRows"></div>
 <div class="mapMuted">每组内所有条件须同时满足。符合任一组即可纳入成绩查询。</div>
 </section>
 <footer><span role="alert" id="mapError"></span><button type="button" class="btn" data-dismiss>取消</button><button class="btn btn-primary">保存</button></footer>
 </form>
+</dialog>
+<dialog id="scopePicker" aria-labelledby="scopeTitle">
+<header><h2 id="scopeTitle">选择适用范围</h2><button class="link-btn" id="scopeClose" aria-label="关闭选择适用范围" style="color:#909399;font-size:22px">×</button></header>
+<div id="scopeBody">
+<form id="scopeFilters"></form>
+<div id="scopeResults"><table><thead></thead><tbody></tbody></table><div id="scopeEmpty" hidden style="text-align:center;padding:32px;color:#909399">未找到匹配的课程</div></div>
+</div>
+<footer><span id="scopeCount" aria-live="polite"></span><button class="btn" id="scopeCancel">取消</button><button class="btn btn-primary" id="scopeOk">确认</button></footer>
 </dialog>
 <script>
 (()=>{
@@ -3897,78 +3935,131 @@
  function reset(){fill(system,academicCatalog.map(v=>v.split(' · ')[0]));status.selectedIndex=0;refreshBoards()}
  system.onchange=refreshBoards;boardFilter.onchange=refreshSubjects;subjectFilter.onchange=render;status.onchange=render;$('mapReset').onclick=reset;
  const options=(list,value)=>list.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('');
- function add(r){
-   const box=document.createElement('fieldset');
+ const picker=$('scopePicker'),filters=$('scopeFilters'),results=$('scopeResults');
+ const labels=['事业部','课程体系','课程项','科目','考试局','年级'];
+ let draft=[],dictionary=[],selection,visible=[];
+ function expand(items){
+   return items.flatMap(r=>language?[r]:r.g.map(g=>({...r,g:[g]})));
+ }
+ function signature(r){return JSON.stringify([r.c,r.s,r.b,r.g?.[0]])}
+ function dimensions(r){
+   const path=language?[r.c===fullTime?'全日制':'语培',r.c===fullTime?'全日制语培':'语言培训',r.c]:r.c.split(' / ');
+   return [...path,language?productLabel(r.s):r.s,r.b||'--',r.g?.[0]||'--'];
+ }
+ function buildDictionary(){
+   const records=[];
    if(language){
-     const [board,skill]=src.value.split(' · ');
-     box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button>
-       <label>课程项<select name="course">${options([courseName(board),fullTime],r?.c||courseName(board))}</select></label>
-       <label style="display:block;margin-top:12px">商品科目<select name="subject"></select></label>`;
-     const [course,subject]=box.querySelectorAll('select');
-     function refreshProduct(){
-       const boards=course.value===fullTime?Object.keys(exams):[board];
-       subject.innerHTML=boards.map(b=>{
-         const items=exams[b].map(v=>{
-           const value=productName(b,v);
-           return `<option value="${esc(value)}">${esc(productLabel(value))}</option>`;
-         }).join('');
-         return boards.length>1?`<optgroup label="${esc(b)}">${items}</optgroup>`:items;
-       }).join('');
-       const selected=r?.s||productName(board,skill);
-       if([...subject.options].some(o=>o.value===selected))subject.value=selected;
+     for(const [b,skills] of Object.entries(exams)){
+       for(const c of [courseName(b),fullTime]){
+         for(const skill of skills)records.push({c,s:productName(b,skill)});
+       }
      }
-     course.onchange=refreshProduct;refreshProduct();
    }else{
-   box.innerHTML=`<button class="link-btn" type="button" style="float:right;color:#c43d3d">删除</button><label>课程项<select name="course">${options(courses,r?.c || (src.value.startsWith("IGCSE") ? a[3] : courses[0]))}</select></label>
-   <div class="mapPair"><label>${'科目'}<select name="subject"></select></label><label>考试局<select name="board"></select></label></div>年级（可多选）<div class="mapChecks"></div>`;
-   const [course,subject,board]=box.querySelectorAll('select');
-   function cascade(record){
-     const [subs,boards,grades]=choices(course.value);
-     const source=src.value.split(' · ');
-     subject.innerHTML=options(subs,record?.s||source.at(-1));
-     board.innerHTML=options(boards,record?.b||source[1]);
-     box.querySelector('.mapChecks').innerHTML=grades.map(g=>`<label><input type="checkbox" value="${g}" ${record?.g.includes(g)?'checked':''}> ${g}</label>`).join('');
+     for(const c of courses){
+       const [subjects,boards,grades]=choices(c);
+       for(const s of subjects)for(const b of boards)for(const grade of grades)records.push(row(c,s,b,grade));
+     }
    }
-   cascade(r);course.onchange=()=>cascade();
-   }
-   box.querySelector('button').onclick=()=>{box.remove();$('mapError').textContent=''};
-   rows.append(box);
+   const owners=new Map();
+   data[0].forEach((arr,i)=>{
+     if(catalog[i]!==src.value)expand(arr).forEach(r=>owners.set(signature(r),catalog[i]));
+   });
+   return records.map((r,id)=>({id,r,fields:dimensions(r),owner:owners.get(signature(r))}));
+ }
+ function renderDraft(){
+   $('mapError').textContent='';
+   $('mapMore').hidden=!draft.length;
+   rows.innerHTML=draft.length?draft.map((r,i)=>{
+     const fields=dimensions(r);
+     return `<div class="selectedCourse"><span>${esc(fields.slice(0,3).join(' / '))}<br><b>${esc(fields.slice(3,language?4:6).join(' · '))}</b></span><button type="button" class="link-btn" data-remove="${i}">移除</button></div>`;
+   }).join(''):'<div class="scopeEmpty">请选择适用范围， <button type="button" class="link-btn" data-pick>点击从课程字典中选择课程范围</button></div>';
  }
  function load(){
-   rows.innerHTML='';$('mapError').textContent='';
-   const items=data[0][catalog.indexOf(src.value)];
-   if(items.length)items.forEach(add);else add();
+   draft=expand(data[0][catalog.indexOf(src.value)]);
+   renderDraft();
  }
+ function refreshSelection(){
+   const ids=visible.filter(d=>!d.owner).map(d=>d.id);
+   const n=ids.filter(id=>selection.has(id)).length;
+   const all=$('scopeAll');
+   all.disabled=!ids.length;all.checked=!!n&&n===ids.length;all.indeterminate=n>0&&n<ids.length;
+   $('scopeCount').textContent=`已选 ${selection.size} 项`;
+   results.querySelectorAll('tbody input').forEach(el=>{
+     const selected=selection.has(+el.value);
+     el.checked=selected;
+     const action=el.closest('tr').querySelector('button');
+     if(action)action.textContent=selected?'移除':'＋ 添加';
+   });
+ }
+ function query(){
+   const values=[...filters.querySelectorAll('select')].map(el=>el.value);
+   visible=dictionary.filter(d=>values.every((v,i)=>!v||d.fields[i]===v));
+   results.querySelector('tbody').innerHTML=visible.map(({id,fields,owner})=>
+     `<tr><td><input aria-label="选择${esc(fields.join(' '))}" type="checkbox" value="${id}" ${owner?'disabled':''}></td>${fields.map(v=>'<td>'+esc(v)+'</td>').join('')}<td>${owner?'<span class="mapMuted" title="已关联 '+esc(owner)+'">已关联</span>':'<button class="link-btn" data-pick-id="'+id+'">＋ 添加</button>'}</td></tr>`).join('');
+   $('scopeEmpty').hidden=!!visible.length;
+   results.scrollTop=0;refreshSelection();
+ }
+ function openScope(){
+   dictionary=buildDictionary();
+   const current=new Set(draft.map(signature));
+   selection=new Set(dictionary.filter(d=>current.has(signature(d.r))).map(d=>d.id));
+   filters.innerHTML=labels.map((label,i)=>{
+     const values=[...new Set(dictionary.map(d=>d.fields[i]).filter(v=>v!=='--'))];
+     return `<label>${label}<select ${values.length?'':'disabled'}><option value="">全部${label}</option>${options(values)}</select></label>`;
+   }).join('')+'<div><button type="button" class="btn" id="scopeReset">重置</button><button class="btn btn-primary">查询</button></div>';
+   $('scopeReset').onclick=()=>{filters.reset();query()};
+   results.querySelector('thead').innerHTML='<tr><th><input type="checkbox" id="scopeAll" aria-label="全选当前查询结果"></th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'<th>操作</th></tr>';
+   query();picker.showModal();
+ }
+ filters.onsubmit=e=>{e.preventDefault();query()};
+ results.onchange=e=>{
+   const input=e.target;
+   const ids=input.id==='scopeAll'?visible.filter(d=>!d.owner).map(d=>d.id):[+input.value];
+   ids.forEach(id=>input.checked?selection.add(id):selection.delete(id));refreshSelection();
+ };
+ results.onclick=e=>{
+   const id=e.target.dataset.pickId;
+   if(id===undefined)return;
+   if(selection.has(+id))selection.delete(+id);else selection.add(+id);
+   refreshSelection();
+ };
+ $('scopeClose').onclick=$('scopeCancel').onclick=()=>picker.close();
+ $('scopeOk').onclick=()=>{
+   draft=[...selection].map(id=>dictionary[id].r);picker.close();renderDraft();
+ };
+ $('mapMore').onclick=openScope;
+ rows.onclick=e=>{
+   if(e.target.hasAttribute('data-pick'))openScope();
+   if(e.target.hasAttribute('data-remove')){draft.splice(+e.target.dataset.remove,1);renderDraft()}
+ };
  function edit(i){
    const fresh=i===undefined;
    $('mapTitle').textContent=(fresh||!data[0][i].length?'新增':'编辑')+(language?'语言':'学科')+'成绩查询映射';
    $('mapSourceLabel').textContent=language?'采分科目（考试局 · 科目）':'采分科目（考试体系 · 考试局 · 科目）';
    const available=fresh?catalog.filter((v,j)=>matches(v)&&!data[0][j].length):[catalog[i]];
    src.innerHTML=options(available,available.find(matches));
-   if(!src.options.length){showToast('当前范围已全部配置，请点击编辑添加课程组合');return}
+   if(!src.options.length){showToast('当前范围已全部配置，请点击编辑调整适用范围');return}
    src.disabled=!fresh;load();dialog.showModal();dialog.querySelector('section').scrollTop=0;
  }
  dialog.oninput=()=>{$('mapError').textContent=''};
  src.onchange=load;
- $('mapMore').onclick=()=>{add();rows.lastChild.scrollIntoView({block:'nearest'})};
+
  $('mapAdd').onclick=()=>edit();
  main.querySelector('tbody').onclick=e=>{if(e.target.dataset.config)edit(+e.target.dataset.config)};
  dialog.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>dialog.close());
  dialog.querySelector('form').onsubmit=e=>{
    e.preventDefault();
    const id=catalog.indexOf(src.value),items=[],err=$('mapError');
-   for(const box of rows.children){
-     const [c,s,b]=[...box.querySelectorAll('select')].map(el=>el.value);
-     const g=[...box.querySelectorAll('input:checked')].map(el=>el.value);
-     if(!language&&!g.length){err.textContent='每组课程至少选择一个年级';box.querySelector('input').focus();return}
+   for(const {c,s,b,g} of draft){
      const overlap=r=>r.c===c&&r.s===s&&(language||(r.b===b&&g.some(v=>r.g.includes(v))));
      if(items.some(overlap)){err.textContent=language?'课程项和商品科目重复':'课程组合存在重复年级，请合并或调整';return}
      const other=data[0].findIndex((arr,i)=>i!==id&&arr.some(overlap));
      if(other>=0){err.textContent='该组合已关联 '+catalog[other];return}
-     items.push(language?{c,s}:{c,s,b,g});
+     const same=!language&&items.find(r=>r.c===c&&r.s===s&&r.b===b);
+     if(same)same.g.push(...g);else items.push(language?{c,s}:{c,s,b,g:[...g]});
    }
    if(!items.length){
-     if(!data[0][id].length){err.textContent='请添加课程组合';return}
+     if(!data[0][id].length){err.textContent='请选择适用范围';return}
      if(!confirm('确认移除该项目下的全部成绩查询映射？'))return;
    }
    const updated=structuredClone(data);updated[0][id]=items;
@@ -3978,6 +4069,7 @@
  const ledger=document.querySelector('[data-nav="ledger"]');
  function route(){
    const active=['#mappings','#language-mappings'].includes(location.hash);
+   if(picker.open)picker.close();
    if(dialog.open)dialog.close();
    main.hidden=!active;wrap.classList.toggle('mapping-open',active);
    ledger.classList.toggle('active',!active);nav.classList.toggle('active',active);
