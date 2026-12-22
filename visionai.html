@@ -3906,6 +3906,8 @@
        if(previous)data=[catalog.map((name,i)=>(previous[legacyCatalog.indexOf(name)]??languageDefaults[0][i]).filter(item=>!item.s.endsWith('总分')))];
      }
    }catch{}
+   // 兼容旧版同一条映射包含多个年级的数据，统一按年级拆行。
+   if(!language)data[0]=data[0].map(expand);
    $('systemFilter').hidden=language;
    [$('academicMap'),$('languageMap')].forEach((tab,i)=>{
      tab.classList.toggle('active',Boolean(i)===language);
@@ -3930,7 +3932,7 @@
      count++;
      (n?items:[null]).forEach(r=>{
        const values=[...source,r?.c||'--',language&&r?productLabel(r.s):r?.s||'--'];
-       if(!language)values.push(r?.b||'--',r?.g.join('、')||'--');
+       if(!language)values.push(r?.b||'--',r?.g[0]||'--');
        html+='<tr>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+
          '<td>'+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+
          `<td><button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td></tr>`;
@@ -4074,11 +4076,10 @@
    const id=catalog.indexOf(src.value),items=[],err=$('mapError');
    for(const {c,s,b,g} of draft){
      const overlap=r=>r.c===c&&r.s===s&&(language||(r.b===b&&g.some(v=>r.g.includes(v))));
-     if(items.some(overlap)){err.textContent=language?'课程项和商品科目重复':'课程组合存在重复年级，请合并或调整';return}
+     if(items.some(overlap)){err.textContent=language?'课程项和商品科目重复':'该课程和年级已添加，请勿重复选择';return}
      const other=data[0].findIndex((arr,i)=>i!==id&&arr.some(overlap));
      if(other>=0){err.textContent='该组合已关联 '+catalog[other];return}
-     const same=!language&&items.find(r=>r.c===c&&r.s===s&&r.b===b);
-     if(same)same.g.push(...g);else items.push(language?{c,s}:{c,s,b,g:[...g]});
+     items.push(language?{c,s}:{c,s,b,g:[...g]});
    }
    if(!items.length){
      if(!data[0][id].length){err.textContent='请选择商品课程信息';return}
