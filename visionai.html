@@ -1123,7 +1123,7 @@
       <button type="button" class="nav-item nav-sub" data-nav="alert">AI 客诉预警</button>
       <div class="nav-group-label">AI 配置</div>
       <button type="button" class="nav-item nav-sub" data-nav="cfg1">客诉预警配置</button>
-      <button type="button" class="nav-item nav-sub" data-nav="cfg2">报表字段维护中心</button>
+      <button type="button" class="nav-item nav-sub" data-nav="cfg2">报表字段维护中台</button>
     </aside>
 
     <!-- Main Workspace -->
@@ -3772,8 +3772,7 @@
  const nav=document.createElement('button');
  nav.className='nav-item nav-sub';
  nav.textContent='字典映射管理';
- document.querySelector('.sidebar').insertAdjacentHTML('beforeend','<div class="nav-group-label">报表中台 · 基础配置</div>');
- document.querySelector('.sidebar').append(nav);
+ document.querySelector('[data-nav="cfg2"]').after(nav);
  const back=document.createElement('button');
  back.id='mapBack';back.className='link-btn';
  document.querySelector('.topbar').append(back);
@@ -3983,7 +3982,7 @@
    main.hidden=!active;wrap.classList.toggle('mapping-open',active);
    ledger.classList.toggle('active',!active);nav.classList.toggle('active',active);
    back.textContent=active?'返回学生台账':'字典映射管理';
-   document.querySelector('.topbar-title').textContent=active?'报表中台 / 基础配置 / 字典映射管理':'学生台账';
+   document.querySelector('.topbar-title').textContent=active?'AI 配置 / 字典映射管理':'学生台账';
    if(active)setMode(location.hash==='#language-mappings');
  }
  nav.onclick=()=>{if(!wrap.classList.contains('show-real-edit'))location.hash='mappings';else showToast('请先返回学生台账')};
