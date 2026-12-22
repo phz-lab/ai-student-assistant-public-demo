@@ -3804,7 +3804,7 @@
  const defaults=[
  [[row(a[0],'高数','CAIE','AS','A2'),row(a[1],'高数','CAIE','AS','A2')],[row(a[0],'心理','CAIE','AS','A2')],[row(a[0],'数学','CAIE','AS','A2')],[row(a[0],'数学','Edexcel IAL','AS','A2')],[row(a[3],'数学','CAIE','IG1','IG2')],[row(a[3],'物理','CAIE','IG1','IG2')],[],[]],
  ];
- const exams={
+ const legacyExams={
    PTE:['Reading','Listening','Speaking','Writing','总分'],
    TOEFL:['总分','Reading','Listening','Speaking','Writing'],
    IELTS:['Listening','Reading','Speaking','Writing','总分'],
@@ -3814,7 +3814,10 @@
    SAT:['阅读文法','数学','总分'],
    ACT:['语法','数学','阅读','科学','写作','总分']
  };
- const languageCatalog=Object.entries(exams).flatMap(([board,skills])=>skills.map(skill=>board+' · '+skill));
+ // 旧版按数组下标存储，迁移时按考试局和科目找回原来的组合。
+ const legacyCatalog=Object.entries(legacyExams).flatMap(([board,skills])=>skills.map(skill=>board+' · '+skill));
+ const exams=Object.fromEntries(Object.entries(legacyExams).map(([b,skills])=>[b,skills.filter(s=>s!=='总分')]));
+ const languageCatalog=legacyCatalog.filter(name=>!name.endsWith(' · 总分'));
  const courseName=b=>({IELTS:'雅思',TOEFL:'托福'}[b]||b);
  const productName=(b,skill)=>courseName(b)+' '+({Reading:'阅读',Listening:'听力',Writing:'写作',Speaking:'口语'}[skill]||skill);
  const fullTime='全日制雅思';
@@ -3822,7 +3825,7 @@
  const productLabel=value=>value.replace(/^(雅思|托福)\s*/, '');
  const languageDefaults=[languageCatalog.map(value=>{
    const [b,skill]=value.split(' · ');
-   if(skill==='总分'||!['PTE','IELTS','TOEFL'].includes(b))return [];
+   if(!['PTE','IELTS','TOEFL'].includes(b))return [];
    return [{c:b==='PTE'?fullTime:courseName(b),s:productName(b,skill)}];
  })];
  const esc=escapeHtml,status=$('mapStatus'),dialog=$('mapEdit'),src=$('mapSource'),rows=$('mapRows');
@@ -3847,9 +3850,16 @@
  function setMode(isLanguage){
    language=isLanguage;
    catalog=language?languageCatalog:academicCatalog;
-   key=language?'visionai.languageMappings.v1':academicKey;
+   key=language?'visionai.languageMappings.v2':academicKey;
    data=language?languageDefaults:defaults;
-   try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+   try{
+     const saved=JSON.parse(localStorage.getItem(key));
+     if(saved)data=saved;
+     else if(language){
+       const previous=JSON.parse(localStorage.getItem('visionai.languageMappings.v1'))?.[0];
+       if(previous)data=[catalog.map((name,i)=>(previous[legacyCatalog.indexOf(name)]??languageDefaults[0][i]).filter(item=>!item.s.endsWith('总分')))];
+     }
+   }catch{}
    $('systemFilter').hidden=language;
    [$('academicMap'),$('languageMap')].forEach((tab,i)=>{
      tab.classList.toggle('active',Boolean(i)===language);
