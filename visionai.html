@@ -488,6 +488,10 @@
       color: var(--text-3);
     }
     .cell-subhead .c-num { text-align: center; }
+    .lang-matrix .course-label {white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+    .language-heading {display:flex;align-items:center;justify-content:space-between;padding:5px 6px;font-size:12px}
+    .language-heading span {color:var(--text-3);font-size:11px}
+    .lang-matrix .course-stack + .course-stack {margin-top:10px;border-top:1px solid #e9edf4;padding-top:5px}
     .course-stack {
       display: flex;
       flex-direction: column;
@@ -1435,9 +1439,9 @@
           { system: 'IB', board: 'IBO', subject: '物理 HL', enrolled: true, start: '5', mock: '6', exp: '7', eval: '6', real: '6', daily: '校内 6' }
         ],
         languages: [
-          { exam: '多邻国', skill: '总分', enrolled: false, start: '-', mock: '-', exp: '130', real: '125' },
-          { exam: 'GRE', skill: 'Verbal', enrolled: false, start: '-', mock: '-', exp: '158', real: '153' },
-          { exam: 'GRE', skill: 'Quant', enrolled: false, start: '-', mock: '-', exp: '167', real: '165' }
+          { exam: '多邻国', skill: '总分', enrolled: false, start: '-', mock: '-', exp: '-', real: '125' },
+          { exam: 'GRE', skill: 'Verbal Reasoning', enrolled: false, start: '-', mock: '-', exp: '-', real: '153' },
+          { exam: 'GRE', skill: 'Quantitative Reasoning', enrolled: false, start: '-', mock: '-', exp: '-', real: '165' }
         ],
         competitions: [
           { month: '2025-11', name: 'BPhO Round 1', enrolled: true, start: 'Silver', mock: 'Gold', exp: 'Top Gold', eval: 'Top Gold', award: '超级金奖', score: 'Top Gold', uncollected: false }
@@ -1480,7 +1484,7 @@
         languages: [
           { exam: '雅思', skill: '写作', enrolled: true, start: '6.0', mock: '7.0', exp: '7.0', real: '6.5' },
           { exam: '雅思', skill: '口语', enrolled: true, start: '6.0', mock: '7.0', exp: '7.0', real: '6.5' },
-          { exam: '雅思', skill: '总分', enrolled: false, start: '6.5', mock: '7.5', exp: '7.5', real: '7.0' }
+          { exam: '雅思', skill: '总分', enrolled: false, start: '6.5', mock: '-', exp: '7.5', real: '7.0' }
         ],
         competitions: [
           { month: '2026-06', name: 'John Locke 论文赛', enrolled: true, start: '初稿', mock: 'B+', exp: 'Shortlist', eval: 'Shortlist', award: 'Shortlist', score: '', uncollected: true },
@@ -1489,23 +1493,65 @@
       }
     ];
 
-    const LANGUAGE_SKILLS = ['听力', '口语', '阅读', '写作', '总分'];
-    const FIXED_LANGUAGE_EXAMS = ['雅思', '托福'];
+ const legacyExams={
+   PTE:['Reading','Listening','Speaking','Writing','总分'],
+   TOEFL:['总分','Reading','Listening','Speaking','Writing'],
+   IELTS:['Listening','Reading','Speaking','Writing','总分'],
+   多邻国:['Literacy(阅读、写作)','Comprehension(阅读、听力)','Conversation(听力、口语)','Production(写作、口语)','总分'],
+   GRE:['总分','Verbal Reasoning','Quantitative Reasoning','Analytical Writing'],
+   GMAT:['总分','Verbal','Quantitative','Data Insights'],
+   SAT:['阅读文法','数学','总分'],
+   ACT:['语法','数学','阅读','科学','写作','总分']
+ };
 
-    STUDENTS.forEach(student => {
-      FIXED_LANGUAGE_EXAMS.forEach(exam => {
-        const existing = student.languages.filter(row => row.exam === exam);
-        if (!existing.length) return;
-        LANGUAGE_SKILLS.forEach(skill => {
-          if (existing.some(row => row.skill === skill)) return;
-          student.languages.push({ exam, skill, enrolled: null, start: '-', mock: '-', exp: '-', real: '-' });
-        });
-      });
+    const editableLanguage = exam => ['雅思','托福'].includes(exam);
+    const templates = new Map(Object.entries(legacyExams).map(([board,skills])=>[
+      ({IELTS:'雅思',TOEFL:'托福'})[board] || board,
+      skills.map(skill=>({Listening:'听力',Reading:'阅读',Speaking:'口语',Writing:'写作'})[skill] || skill)
+    ]));
+    // 样例为映射后的排课记录。保留原行下标，避免已保存的成绩串行。
+    STUDENTS[0].languages.push({exam:'PTE', skill:'写作', enrolled:true, product:'全日制雅思 · PTE 写作', period:'未来排课', start:'52', exp:'68'});
+    STUDENTS[1].languages.push(
+      {exam:'SAT',skill:'阅读文法',enrolled:true,product:'SAT · 阅读文法',period:'历史排课',start:'610',mock:'660',exp:'720',real:'690'},
+      {exam:'SAT',skill:'数学',enrolled:true,product:'SAT · 数学',period:'历史排课',start:'710',mock:'750',exp:'780',real:'760'},
+      {exam:'SAT',skill:'总分',start:'1320',exp:'1500',real:'1450',source:'预设班进班单'}
+    );
+    STUDENTS[2].languages.push({exam:'GRE',skill:'总分',real:'318'},{exam:'GRE',skill:'Analytical Writing',real:'4.0'});
+    STUDENTS.forEach(student=>{
+      for(const exam of new Set(student.languages.map(l=>l.exam))){
+        for(const skill of templates.get(exam)){
+          let row=student.languages.find(l=>l.exam===exam && l.skill===skill);
+          if(!row){
+            row={exam,skill,enrolled:false};
+            student.languages.push(row);
+          }
+          if(skill==='总分'){row.enrolled=null;row.mock='-';}
+        }
+      }
     });
-
-    function fixedLanguageRows(rows) {
-      return FIXED_LANGUAGE_EXAMS.flatMap(exam =>
-        LANGUAGE_SKILLS.flatMap(skill => rows.filter(row => row.exam === exam && row.skill === skill)));
+    // 仅实考样例放在原有行之后，保留本地编辑记录的行号。
+    function addExamResults(student, exam, scores) {
+      templates.get(exam).forEach((skill,index)=>{
+        let row=student.languages.find(l=>l.exam===exam && l.skill===skill);
+        if(!row){
+          row={exam,skill,enrolled:skill==='总分'?null:false};
+          student.languages.push(row);
+        }
+        row.real=scores[index];
+      });
+    }
+    addExamResults(STUDENTS[2],'多邻国',['125','130','120','125','125']);
+    addExamResults(STUDENTS[3],'GMAT',['655','82','84','81']);
+    addExamResults(STUDENTS[3],'ACT',['30','33','31','29','8','31']);
+    // 保留存储顺序和编辑记录下标，展示时按采分字典原名排列，总分置底。
+    const examLabel = exam => ({雅思:'IELTS',托福:'TOEFL'})[exam] || exam;
+    const skillLabel = row => legacyExams[examLabel(row.exam)][templates.get(row.exam).indexOf(row.skill)];
+    const orderedSkills = exam => [...templates.get(exam).filter(skill=>skill!=='总分'),'总分'];
+    function languageGroups(student){
+      const rows=student.languages;
+      return [...new Set(rows.map(l=>l.exam))].map(exam=>
+        orderedSkills(exam).map(skill=>rows.find(l=>l.exam===exam && l.skill===skill))
+      ).filter(group=>group.some(l=>l.enrolled || hasScore(l.real) || l.languageRecorded));
     }
 
     const SUBCOL_META = [
@@ -1517,10 +1563,10 @@
     ];
 
     const LANGCOL_META = [
-      { key: 'start', label: '起始成绩', source: '首张排课单的当前成绩，后续可手动更正' },
-      { key: 'mock', label: '模考成绩', source: '最新模考报告的当前等第（只读）' },
-      { key: 'exp', label: '期望成绩', source: '首张排课单的目标成绩。有规划由规划师维护，无规划由学管维护' },
-      { key: 'real', label: '实考成绩', source: '语培-实考成绩' }
+      { key: 'start', label: '起始成绩', source: '雅思、托福取学生目前成绩，其他考试取排课单，总分仅取预设班进班单' },
+      { key: 'mock', label: '模考成绩', source: '最新已提交模考报告的当前等第，无总分' },
+      { key: 'exp', label: '期望成绩', source: '雅思、托福取学生期望成绩，其他考试取排课单，总分仅取预设班进班单' },
+      { key: 'real', label: '实考成绩', source: '语言实考采分中该考试最近一次考试日期的成绩' }
     ];
 
     const COMPCOL_META = [
@@ -1745,7 +1791,7 @@
         });
       }
       if (key === 'lang') {
-        return student.languages.map(row => [row.exam, row.skill, row.enrolled ? '报课' : '没报课',
+        return languageGroups(student).flat().map(row => [examLabel(row.exam), skillLabel(row), row.exam, row.skill, row.product, row.skill==='总分'?'':row.enrolled ? '报课' : '没报课',
           ...gradeValues(row), scoreText(row.real) || '--'].join(' '));
       }
       if (key === 'comp') {
@@ -1822,57 +1868,30 @@
         case 'lang': {
           const langCols = getActiveLangCols();
           const langTpl = getLangGridTemplate(langCols);
-          const fixedRows = fixedLanguageRows(stu.languages);
-          const otherRows = stu.languages.filter(l => !FIXED_LANGUAGE_EXAMS.includes(l.exam));
-          const enrolledL = otherRows.filter(l => l.enrolled);
-          const unpaidL = otherRows.filter(l => !l.enrolled);
-          const expandUnpaidL = state.mode === 'all' || !!state.expandedUnpaidLang[stu.id] || enrolledL.length === 0;
-
-          let rowsL = [];
-          let unpaidBarL = '';
-          if (state.mode === 'risk') {
-            const atRisk = l => l.enrolled && (l.mock === '待测' || isLangBelow(l.exam, l.skill, l.mock, l.exp));
-            const atRiskExams = new Set(fixedRows.filter(atRisk).map(l => l.exam));
-            rowsL = [...fixedRows.filter(l => atRiskExams.has(l.exam)), ...enrolledL.filter(atRisk)];
-          } else {
-            rowsL = [...fixedRows, ...enrolledL];
-            if (unpaidL.length > 0) {
-              if (expandUnpaidL) {
-                rowsL = [...fixedRows, ...enrolledL, ...unpaidL];
-              } else {
-                const namesL = unpaidL.map(u => hasScore(u.real) ? `${u.exam}·${u.skill}（实考 ${escapeHtml(u.real)}）` : `${u.exam}·${u.skill}`).join('、');
-                unpaidBarL = `
-                  <div class="unpaid-summary">
-                    <span>没报课单项（${unpaidL.length}）：${namesL}</span>
-                  </div>
-                `;
-              }
-            }
-          }
-
-          const rowsHtmlL = rowsL.length ? rowsL.map(l => `
-            <div class="course-grid ${l.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${langTpl};">
-              <div class="course-name-box">
-                ${l.skill === '总分' ? '' : `<span class="tag-state ${l.enrolled ? '' : 'unpaid'}">${l.enrolled ? '报课' : '没报课'}</span>`}
-                <span class="course-label" title="${l.exam} · ${l.skill}">${l.exam} · ${l.skill}</span>
-              </div>
-              ${langCols.map(lc => `<div class="score-cell">${scoreCell(stu, 'languages', l, lc.key)}</div>`).join('')}
+          const groups = languageGroups(stu).filter(group => state.mode !== 'risk' ||
+            group.some(l=>l.enrolled && (l.mock==='待测'||isLangBelow(l.exam,l.skill,l.mock,l.exp))));
+          if(!groups.length) return '<td>--</td>';
+          const expanded = state.mode!=='compact' || state.expandedUnpaidLang[stu.id]!==false;
+          const toggle = groups.length>1 && state.mode==='compact' ? unpaidToggle(stu.id,'data-toggle-unpaid-lang',expanded) : '';
+          return `<td class="lang-matrix">${toggle}
+            <div class="cell-subhead" style="grid-template-columns:${langTpl}">
+              <span>考试 · 单项科目</span>
+              ${langCols.map(lc=>`<span class="c-num" title="${lc.source}">${lc.label}</span>`).join('')}
             </div>
-          `).join('') : '<div class="unpaid-summary"><span>当前无已报课的语培预警</span></div>';
-
-          const unpaidPillL = state.mode === 'compact' && unpaidL.length && enrolledL.length
-            ? unpaidToggle(stu.id, 'data-toggle-unpaid-lang', expandUnpaidL) : '';
-
-          return `
-            <td>
-              ${unpaidPillL}
-              <div class="cell-subhead" style="grid-template-columns:${langTpl};">
-                <span>考试 · 单项科目</span>
-                ${langCols.map(lc => `<span class="c-num" title="来源：${lc.source}">${lc.label}</span>`).join('')}
-              </div>
-              <div class="course-stack">${rowsHtmlL}${unpaidBarL}</div>
-            </td>
-          `;
+            ${(expanded?groups:groups.slice(0,1)).map(group=>{
+              const scheduled=group.filter(l=>l.enrolled);
+              const source=scheduled.length ? [scheduled[0].period || '有排课',group.some(l=>hasScore(l.real))?'已录入实考':''].filter(Boolean).join(' · ') : '仅实考';
+              return `<div class="course-stack">
+                <div class="language-heading"><strong>${examLabel(group[0].exam)}</strong><span>${scheduled[0]?.product ? '课程项：'+scheduled[0].product.split(' · ')[0]+'　' : ''}${source}</span></div>
+                ${group.map(l=>`<div class="course-grid ${l.enrolled===false?'is-unpaid':''}" style="grid-template-columns:${langTpl}">
+                  <div class="course-name-box" title="${examLabel(l.exam)+' · '+skillLabel(l)}">
+                    ${l.skill==='总分'?'':`<span class="tag-state ${l.enrolled?'':'unpaid'}">${l.enrolled?'报课':'没报课'}</span>`}
+                    <span class="course-label">${skillLabel(l)}</span>
+                  </div>
+                  ${langCols.map(lc=>`<div class="score-cell">${scoreCell(stu,'languages',l,lc.key)}</div>`).join('')}
+                </div>`).join('')}
+              </div>`;
+            }).join('')}</td>`;
         }
         case 'comp': {
           const compCols = getActiveCompCols();
@@ -2007,7 +2026,7 @@
         }
         if (c.key === 'lang') {
           const langCols = getActiveLangCols();
-          return `<th class="new-field" style="min-width:${142 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">${columnHeading('lang', '语培科目与成绩')}</th>`;
+          return `<th class="new-field" style="min-width:${218 + langCols.reduce((width, col) => width + (col.key === 'real' ? 100 : 62), 0)}px;">${columnHeading('lang', '语培科目与成绩')}</th>`;
         }
         if (c.key === 'comp') {
           const compCols = getActiveCompCols();
@@ -2061,7 +2080,7 @@
       document.querySelectorAll('[data-toggle-unpaid-lang]').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.toggleUnpaidLang;
-          state.expandedUnpaidLang[id] = !state.expandedUnpaidLang[id];
+          state.expandedUnpaidLang[id] = btn.getAttribute('aria-expanded') !== 'true';
           renderTable();
         });
       });
@@ -2144,9 +2163,9 @@
               </tr>
             </thead>
             <tbody>
-              ${[...fixedLanguageRows(stu.languages), ...stu.languages.filter(l => !FIXED_LANGUAGE_EXAMS.includes(l.exam))].map(l => `
+              ${languageGroups(stu).flat().map(l => `
                 <tr>
-                  <td>${l.exam} · ${l.skill}</td>
+                  <td>${examLabel(l.exam)} · ${skillLabel(l)}</td>
                   <td>${scoreCell(stu, 'languages', l, 'start')}</td>
                   <td>${renderScoreValue(l.mock)}</td>
                   <td>${scoreCell(stu, 'languages', l, 'exp')}</td>
@@ -2302,13 +2321,13 @@
 
     function courseName(group, course) {
       if (group === 'subjects') return course.subject;
-      if (group === 'languages') return course.skill;
+      if (group === 'languages') return skillLabel(course);
       return course.name;
     }
 
     function examContext(group, course) {
       if (group === 'subjects') return [course.system, course.board, course.subject];
-      if (group === 'languages') return ['语培', course.exam, course.skill];
+      if (group === 'languages') return ['语培', examLabel(course.exam), skillLabel(course)];
       return ['竞赛背提', '', course.name];
     }
 
@@ -2369,7 +2388,7 @@
       ['subjects', 'languages', 'competitions'].forEach(group => {
         student[group].forEach(course => {
           const edit = gradeEdits[gradeActionId(student, group, course)];
-          if (edit) applyGradeEdit(course, group, edit);
+          if (edit) applyGradeEdit(course, group, group==='languages' && !editableLanguage(course.exam) ? {real:edit.real} : edit);
         });
       });
     });
@@ -2379,6 +2398,7 @@
       const name = escapeHtml(courseName(group, course));
       const value = field === 'real' ? renderRealScore(group, course) : renderScoreValue(course[field]);
       if (field === 'start' || field === 'exp') {
+        if(group==='languages' && !editableLanguage(course.exam)) return value;
         const label = field === 'start' ? '起始成绩' : '期望成绩';
         return `<button type="button" class="grade-action grade-value-button" data-grade-action="${id}:${field}" aria-label="编辑${label} · ${name}" title="编辑${label} · ${gradeWorkbench()}（演示）">${value}</button>`;
       }
@@ -3192,7 +3212,7 @@
     }
 
     const entryTeacherOptions = ['无授课老师', '演示老师 A', '演示老师 B'];
-    const languageSkillNames = { 听力: 'Listening', 阅读: 'Reading', 口语: 'Speaking', 写作: 'Writing' };
+
 
     function languageRecordKey(student, exam) {
       return `${student.id}:languageRecord:${exam}`;
@@ -3227,7 +3247,7 @@
       const exam = course.exam;
       const key = languageRecordKey(student, exam);
       const allRows = student.languages.filter(row => row.exam === exam);
-      const order = ['听力', '阅读', '口语', '写作', '总分'];
+      const order = orderedSkills(exam);
       const position = skill => order.includes(skill) ? order.indexOf(skill) : order.length;
       const rows = [...allRows].sort((a, b) => position(a.skill) - position(b.skill));
       const legacy = gradeEdits[gradeActionId(student, 'languages', course)]?.real ||
@@ -3268,7 +3288,7 @@
             <div class="language-entry-scores">
               ${rows.map((row, index) => {
                 const previous = gradeEdits[gradeActionId(student, 'languages', row)]?.real || {};
-                const label = languageSkillNames[row.skill] || row.skill;
+                const label = skillLabel(row);
                 const total = row.skill === '总分';
                 return `<div class="language-entry-row${total ? ' is-total' : ''}">
                   ${scoreStepper(`score-${index}`, scoreText(row.real), label, exam === '雅思')}
@@ -3712,6 +3732,11 @@
     });
 
     renderTable();
+    if (location.hash==='#language' || (!location.hash && decodeURIComponent(location.pathname).endsWith('/学生台账-语言成绩.html'))) {
+      const box=document.querySelector('.table-scroll');
+      const col=box.querySelector('[data-column-filter="lang"]')?.closest('th');
+      if(col) box.scrollLeft=col.offsetLeft-(box.clientWidth-col.offsetWidth)/2;
+    }
     if ((history.state?.realEdit || history.state?.dailyAdd) && ['#real-score', '#current-expected', '#daily-add'].includes(location.hash)) {
       restoreRealEditPage(history.state);
     }
@@ -3850,16 +3875,6 @@
  const defaults=[
  [[row(a[0],'高数','CAIE','AS','A2'),row(a[1],'高数','CAIE','AS','A2')],[row(a[0],'心理','CAIE','AS','A2')],[row(a[0],'数学','CAIE','AS','A2')],[row(a[0],'数学','Edexcel IAL','AS','A2')],[row(a[3],'数学','CAIE','IG1','IG2')],[row(a[3],'物理','CAIE','IG1','IG2')],[],[]],
  ];
- const legacyExams={
-   PTE:['Reading','Listening','Speaking','Writing','总分'],
-   TOEFL:['总分','Reading','Listening','Speaking','Writing'],
-   IELTS:['Listening','Reading','Speaking','Writing','总分'],
-   多邻国:['Literacy(阅读、写作)','Comprehension(阅读、听力)','Conversation(听力、口语)','Production(写作、口语)','总分'],
-   GRE:['总分','Verbal Reasoning','Quantitative Reasoning','Analytical Writing'],
-   GMAT:['总分','Verbal','Quantitative','Data Insights'],
-   SAT:['阅读文法','数学','总分'],
-   ACT:['语法','数学','阅读','科学','写作','总分']
- };
  // 旧版按数组下标存储，迁移时按考试局和科目找回原来的组合。
  const legacyCatalog=Object.entries(legacyExams).flatMap(([board,skills])=>skills.map(skill=>board+' · '+skill));
  const exams=Object.fromEntries(Object.entries(legacyExams).map(([b,skills])=>[b,skills.filter(s=>s!=='总分')]));
