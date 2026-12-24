@@ -3935,7 +3935,7 @@
  function render(){
    const sources=catalog,list=data[0];
    const headers=language?['考试局','采分科目']:['考试体系','考试局','采分科目'];
-   headers.push('商品课程项','商品科目',...(language?[]:['商品考试局','年级']),'配置状态','操作');
+   headers.push('商品课程项','商品科目',...(language?[]:['商品考试局','年级']),'操作');
    main.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
    let count=0,html='';
 
@@ -3949,7 +3949,6 @@
        const values=[...source,r?.c||'--',language&&r?productLabel(r.s):r?.s||'--'];
        if(!language)values.push(r?.b||'--',r?.g[0]||'--');
        html+='<tr>'+values.map(v=>'<td>'+esc(v)+'</td>').join('')+
-         '<td>'+(n?'<span style="color:#158359">已配置</span>':'<span class="mapMuted">未配置</span>')+'</td>'+
          `<td><button class="link-btn" data-config="${i}">${n?'编辑':'新增映射'}</button></td></tr>`;
      });
 
@@ -4034,7 +4033,7 @@
    const values=[...filters.querySelectorAll('select')].map(el=>el.value);
    visible=dictionary.filter(d=>values.every((v,i)=>!v||d.fields[i]===v));
    results.querySelector('tbody').innerHTML=visible.map(({id,fields,owner})=>
-     `<tr><td><input aria-label="选择${esc(fields.join(' '))}" type="checkbox" value="${id}" ${owner?'disabled':''}></td>${fields.map(v=>'<td>'+esc(v)+'</td>').join('')}<td>${owner?'<span class="mapMuted" title="已关联 '+esc(owner)+'">已关联</span>':'<button class="link-btn" data-pick-id="'+id+'">＋ 添加</button>'}</td></tr>`).join('');
+     `<tr><td><input aria-label="选择${esc(fields.join(' '))}" type="checkbox" value="${id}" ${owner?'disabled':''}></td>${fields.map(v=>'<td>'+esc(v)+'</td>').join('')}<td>${owner?'':'<button class="link-btn" data-pick-id="'+id+'">＋ 添加</button>'}</td></tr>`).join('');
    $('scopeEmpty').hidden=!!visible.length;
    results.scrollTop=0;refreshSelection();
  }
