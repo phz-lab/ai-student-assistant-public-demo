@@ -490,7 +490,6 @@
     .cell-subhead .c-num { text-align: center; }
     .lang-matrix .course-label {white-space:normal;overflow-wrap:anywhere;line-height:1.45}
     .language-heading {display:flex;align-items:center;justify-content:space-between;padding:5px 6px;font-size:12px}
-    .language-heading span {color:var(--text-3);font-size:11px}
     .lang-matrix .course-stack + .course-stack {margin-top:10px;border-top:1px solid #e9edf4;padding-top:5px}
     .course-stack {
       display: flex;
@@ -1881,10 +1880,8 @@
               ${langCols.map(lc=>`<span class="c-num" title="${lc.source}">${lc.label}</span>`).join('')}
             </div>
             ${(expanded?groups:groups.slice(0,1)).map(group=>{
-              const scheduled=group.filter(l=>l.enrolled);
-              const source=scheduled.length ? [scheduled[0].period || '有排课',group.some(l=>hasScore(l.real))?'已录入实考':''].filter(Boolean).join(' · ') : '仅实考';
               return `<div class="course-stack">
-                <div class="language-heading"><strong>${examLabel(group[0].exam)}</strong><span>${scheduled[0]?.product ? '课程项：'+scheduled[0].product.split(' · ')[0]+'　' : ''}${source}</span></div>
+                <div class="language-heading"><strong>${examLabel(group[0].exam)}</strong></div>
                 ${group.map(l=>`<div class="course-grid ${l.enrolled===false?'is-unpaid':''}" style="grid-template-columns:${langTpl}">
                   <div class="course-name-box" title="${examLabel(l.exam)+' · '+skillLabel(l)}">
                     ${l.skill==='总分'?'':`<span class="tag-state ${l.enrolled?'':'unpaid'}">${l.enrolled?'报课':'没报课'}</span>`}
