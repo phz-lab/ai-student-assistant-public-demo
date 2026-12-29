@@ -1745,6 +1745,7 @@
     }
 
     function academicScoreText(result) {
+      if (!result.paper && result.type === 'AS 合分') return `${result.score}(${result.type})`;
       if (!result.paper) return result.score;
       const code = result.paper.replace(/^paper\s+(?=\d)/i, 'P');
       return `${result.score}(${code})`;
@@ -1755,8 +1756,9 @@
         const result = academicResult(course);
         if (!result) return renderScoreValue('');
         const display = academicScoreText(result);
-        const title = escapeHtml([display, result.type, result.period].filter(Boolean).join(' · '));
-        const type = result.type ? `<small>${escapeHtml(result.type)}</small>` : '';
+        const extraType = result.type === 'AS 合分' && !result.paper ? '' : result.type;
+        const title = escapeHtml([display, extraType, result.period].filter(Boolean).join(' · '));
+        const type = extraType ? `<small>${escapeHtml(extraType)}</small>` : '';
         return `<span class="academic-result" title="${title}">${renderScoreValue(display)}${type}</span>`;
       }
       if (group === 'competitions') {
