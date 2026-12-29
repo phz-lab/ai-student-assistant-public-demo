@@ -1634,10 +1634,10 @@
       role: 'planner',
       subtab: 'overview',
       mode: 'compact',
-      expandedUnpaid: {},
+      expandedUnpaid: { [STUDENTS[0].id]: true },
       expandedUnpaidLang: {},
       expandedLangSub: {},
-      expandedComp: {},
+      expandedComp: Object.fromEntries(STUDENTS.map(student => [student.id, true])),
       filters: { system: '', board: '', subject: '', enroll: '' },
       columnFilters: {},
       subCols: { start: true, mock: true, exp: true, eval: true, real: true },
@@ -1901,31 +1901,10 @@
           const listC = listedCompetitions(stu);
           const enrolledC = listC.filter(cp => cp.enrolled);
           const unpaidC = listC.filter(cp => !cp.enrolled);
-          const pendingCnt = listC.filter(cp => !cp.score && !cp.uncollected && (!cp.award || cp.award === '-')).length;
           const isExpC = state.mode === 'all' || !!state.expandedComp[stu.id] || enrolledC.length === 0;
-
-          let visibleC = [];
-          let moreBarC = '';
-          if (state.mode === 'risk') {
-            visibleC = enrolledC.filter(cp => cp.mock === '待测' || (!cp.score && !cp.uncollected && (!cp.award || cp.award === '-')));
-          } else {
-            visibleC = [...enrolledC];
-            if (unpaidC.length > 0) {
-              if (isExpC) {
-                visibleC = [...enrolledC, ...unpaidC];
-              } else {
-                const namesC = unpaidC.map(u => {
-                  const award = scoreText(bestCompetitionResult(u).result.award);
-                  return `${escapeHtml(u.name)}${award ? `（${escapeHtml(award)}）` : ''}`;
-                }).join('、');
-                moreBarC = `
-                  <div class="unpaid-summary">
-                    <span>没报课项目（${unpaidC.length}）：${namesC}</span>
-                  </div>
-                `;
-              }
-            }
-          }
+          const visibleC = state.mode === 'risk'
+            ? enrolledC.filter(cp => cp.mock === '待测' || (!cp.score && !cp.uncollected && (!cp.award || cp.award === '-')))
+            : isExpC ? [...enrolledC, ...unpaidC] : enrolledC;
 
           const rowsHtmlC = visibleC.length ? visibleC.map(cp => `
             <div class="course-grid ${cp.enrolled ? '' : 'is-unpaid'}" style="grid-template-columns:${compTpl};">
@@ -1947,7 +1926,7 @@
                 <span>项目名称</span>
                 ${compCols.map(cc => `<span class="c-num" title="来源：${cc.source}">${cc.label}</span>`).join('')}
               </div>
-              <div class="course-stack">${rowsHtmlC}${moreBarC}</div>
+              <div class="course-stack">${rowsHtmlC}</div>
             </td>
           `;
         }
